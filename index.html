@@ -6139,6 +6139,16 @@ body:has(.mint-app[data-theme="charcoal"]){background:#0c0a09 !important;}
 #mb-interface-menu button[aria-pressed="true"],#mb-theme-menu button[aria-pressed="true"]{background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)}
 .mint-app select{background-color:var(--surface);color:var(--text);border:1.5px solid var(--border);min-height:44px}
 </style>
+<style>
+/* v19 exact semantic tokens */
+.mint-app{--bg-primary:#FAF9F6;--bg-secondary:#F0EDE6;--surface-card:#FFFFFF;--surface-elevated:#FFFFFF;--text-primary:#111827;--text-secondary:#4B5563;--border-color:#E5E7EB;--accent-primary:#4F46E5}
+.mint-app[data-theme="midnight"]{--bg-primary:#0B0F19;--bg-secondary:#131B2E;--surface-card:#1A2338;--surface-elevated:#1A2338;--text-primary:#F9FAFB;--text-secondary:#9CA3AF;--border-color:#374151;--accent-primary:#6366F1;
+--bg:#0B0F19;--surface-2:#131B2E;--surface:#1A2338;--card:#1A2338;--text:#F9FAFB;--text-muted:#9CA3AF;--ink:#F9FAFB;--muted:#9CA3AF;--border:#374151;--line:#374151;--accent:#6366F1;--on-accent:#FFFFFF;--focus:#818CF8}
+.mint-app[data-theme="charcoal"]{--bg-primary:#121214;--bg-secondary:#1E1E22;--surface-card:#27272A;--surface-elevated:#27272A;--text-primary:#FAFAFA;--text-secondary:#A1A1AA;--border-color:#3F3F46;--accent-primary:#EC4899;
+--bg:#121214;--surface-2:#1E1E22;--surface:#27272A;--card:#27272A;--text:#FAFAFA;--text-muted:#A1A1AA;--ink:#FAFAFA;--muted:#A1A1AA;--border:#3F3F46;--line:#3F3F46;--accent:#EC4899;--on-accent:#FFFFFF;--focus:#F472B6}
+.mint-app[data-theme="midnight"],.mint-app[data-theme="charcoal"]{background:var(--bg-primary);color:var(--text-primary)}
+.mint-app[data-theme="midnight"] main .glass,.mint-app[data-theme="charcoal"] main .glass,.mint-app[data-theme="midnight"] .fr-card,.mint-app[data-theme="charcoal"] .fr-card{background:var(--surface-card)!important;border:1px solid var(--border-color)!important;color:var(--text-primary)}
+</style>
 </head>
 <body>
   <div id="root"></div>
@@ -6352,7 +6362,7 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   if(!root.dataset.frBuilt){
    root.dataset.frBuilt='1';
    root.innerHTML='<div class="fr-card">'
-    +'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px"><p style="font-weight:800;color:var(--navy)">'+esc(myName())+' <span style="color:var(--muted);font-weight:600">'+esc(me.email)+'</span> <span style="font-size:10px;color:#16a34a;font-weight:800">v18 strict-contrast</span></p><button class="fr-btn" id="fr-logout">Log Out</button></div>'
+    +'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px"><p style="font-weight:800;color:var(--navy)">'+esc(myName())+' <span style="color:var(--muted);font-weight:600">'+esc(me.email)+'</span> <span style="font-size:10px;color:#16a34a;font-weight:800">v19 exact-tokens</span></p><button class="fr-btn" id="fr-logout">Log Out</button></div>'
     +'<form id="fr-add" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px"><input class="fr-input" id="fr-email" type="email" placeholder="Friend\'s email address"><button class="fr-btn gold" type="submit" style="min-height:44px">Send Friend Request</button></form>'
     +'<div id="fr-msg" style="font-size:13px;font-weight:700;color:var(--muted);min-height:18px;margin-top:8px"></div>'
     +'<h3 style="color:var(--navy);margin:14px 0 0">Friend Requests</h3><div id="fr-reqs"></div>'
