@@ -6102,6 +6102,24 @@ body:has(.mint-app[data-theme="charcoal"]){background:#0c0a09 !important;}
 .mint-app[data-theme="midnight"] [aria-label="Pick a day to plan"],.mint-app[data-theme="charcoal"] [aria-label="Pick a day to plan"],.mint-app[data-theme="midnight"] [aria-label="Pick your exam date"],.mint-app[data-theme="charcoal"] [aria-label="Pick your exam date"]{background:var(--surface-2);color:var(--ink)}
 .week-plan-box textarea{line-height:1.9}
 </style>
+<style>
+/* v17 theme tokens: every theme defines surface/card/border/text; components consume tokens only */
+.mint-app{--surface:#ffffff;--card:#ffffff;--border:#b9d8d2;--text:var(--ink);--text-muted:#3f5f5a;color-scheme:light}
+.mint-app[data-theme="ivory"]{--surface:#fffdf4;--card:#fffef8;--border:#c3c9a8;--text:#2e3529;--text-muted:#4c5540}
+.mint-app[data-theme="ocean"]{--surface:#f4fbff;--card:#ffffff;--border:#9fcbe8;--text:#0f324a;--text-muted:#3d657d}
+.mint-app[data-theme="lavender"]{--surface:#faf7ff;--card:#ffffff;--border:#c4aef0;--text:#35245e;--text-muted:#5d4c82}
+.mint-app[data-theme="peach"]{--surface:#fff8f2;--card:#ffffff;--border:#f0b98f;--text:#4a2a1e;--text-muted:#7a5240}
+.mint-app[data-theme="rose"]{--surface:#fff7fb;--card:#ffffff;--border:#eda9c6;--text:#4d1f31;--text-muted:#7d4a5f}
+.mint-app[data-theme="midnight"]{--surface:#0f172a;--card:#111c33;--border:#334155;--text:#f1f5f9;--text-muted:#b6c2d2;color-scheme:dark}
+.mint-app[data-theme="charcoal"]{--surface:#1c1917;--card:#211d1a;--border:#44403c;--text:#fafaf9;--text-muted:#c9c2bb;color-scheme:dark}
+.mint-app{color:var(--text)}
+.mint-app main .glass,.mint-app .fr-card{background:var(--card)!important;border:1px solid var(--border)!important;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.06),0 14px 34px -16px rgba(0,0,0,.28)}
+.mint-app [class*="bg-white"]{background-color:var(--surface)!important;color:var(--text)}
+.mint-app input,.mint-app textarea,.mint-app select{background-color:var(--surface);color:var(--text);border-color:var(--border)}
+.mint-app input::placeholder,.mint-app textarea::placeholder{color:var(--text-muted);opacity:1}
+.mint-app [class*="text-[var(--muted)]"]{color:var(--text-muted)!important}
+.mint-app[data-theme="midnight"] select,.mint-app[data-theme="midnight"] input,.mint-app[data-theme="midnight"] textarea,.mint-app[data-theme="charcoal"] select,.mint-app[data-theme="charcoal"] input,.mint-app[data-theme="charcoal"] textarea{color-scheme:dark}
+</style>
 </head>
 <body>
   <div id="root"></div>
@@ -6315,7 +6333,7 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   if(!root.dataset.frBuilt){
    root.dataset.frBuilt='1';
    root.innerHTML='<div class="fr-card">'
-    +'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px"><p style="font-weight:800;color:var(--navy)">'+esc(myName())+' <span style="color:var(--muted);font-weight:600">'+esc(me.email)+'</span> <span style="font-size:10px;color:#16a34a;font-weight:800">v16 english-only</span></p><button class="fr-btn" id="fr-logout">Log Out</button></div>'
+    +'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px"><p style="font-weight:800;color:var(--navy)">'+esc(myName())+' <span style="color:var(--muted);font-weight:600">'+esc(me.email)+'</span> <span style="font-size:10px;color:#16a34a;font-weight:800">v17 theme-contrast</span></p><button class="fr-btn" id="fr-logout">Log Out</button></div>'
     +'<form id="fr-add" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px"><input class="fr-input" id="fr-email" type="email" placeholder="Friend\'s email address"><button class="fr-btn gold" type="submit" style="min-height:44px">Send Friend Request</button></form>'
     +'<div id="fr-msg" style="font-size:13px;font-weight:700;color:var(--muted);min-height:18px;margin-top:8px"></div>'
     +'<h3 style="color:var(--navy);margin:14px 0 0">Friend Requests</h3><div id="fr-reqs"></div>'
