@@ -6120,6 +6120,25 @@ body:has(.mint-app[data-theme="charcoal"]){background:#0c0a09 !important;}
 .mint-app [class*="text-[var(--muted)]"]{color:var(--text-muted)!important}
 .mint-app[data-theme="midnight"] select,.mint-app[data-theme="midnight"] input,.mint-app[data-theme="midnight"] textarea,.mint-app[data-theme="charcoal"] select,.mint-app[data-theme="charcoal"] input,.mint-app[data-theme="charcoal"] textarea{color-scheme:dark}
 </style>
+<style>
+/* v18 strict contrast: foreground always paired to its surface */
+.mint-app{--accent:#0f766e;--on-accent:#ffffff;--focus:#0f766e}
+.mint-app[data-theme="ivory"]{--accent:#55663c;--focus:#55663c}
+.mint-app[data-theme="ocean"]{--accent:#0369a1;--focus:#0369a1}
+.mint-app[data-theme="lavender"]{--accent:#6d28d9;--focus:#6d28d9}
+.mint-app[data-theme="peach"]{--accent:#c2410c;--focus:#c2410c}
+.mint-app[data-theme="rose"]{--accent:#be185d;--focus:#be185d}
+.mint-app[data-theme="midnight"]{--accent:#f59e0b;--on-accent:#1c1005;--focus:#fbbf24}
+.mint-app[data-theme="charcoal"]{--accent:#f59e0b;--on-accent:#1c1005;--focus:#fbbf24}
+.mint-app main h1,.mint-app main h2,.mint-app main h3,.mint-app main h4{color:var(--text)}
+.mint-app main a{color:var(--accent)}
+.mint-app [class*="from-[var(--gold"]{color:#241a04!important}
+.mint-app button:focus-visible,.mint-app a:focus-visible,.mint-app input:focus-visible,.mint-app textarea:focus-visible,.mint-app select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.mint-app [aria-label="Interface options"],.mint-app [aria-label="Theme options"]{min-height:44px}
+#mb-interface-menu button,#mb-theme-menu button,#sb-interface-menu button,#sb-theme-menu button{min-height:44px;border:1.5px solid var(--border)}
+#mb-interface-menu button[aria-pressed="true"],#mb-theme-menu button[aria-pressed="true"]{background:var(--accent)!important;color:var(--on-accent)!important;border-color:var(--accent)}
+.mint-app select{background-color:var(--surface);color:var(--text);border:1.5px solid var(--border);min-height:44px}
+</style>
 </head>
 <body>
   <div id="root"></div>
@@ -6333,7 +6352,7 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   if(!root.dataset.frBuilt){
    root.dataset.frBuilt='1';
    root.innerHTML='<div class="fr-card">'
-    +'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px"><p style="font-weight:800;color:var(--navy)">'+esc(myName())+' <span style="color:var(--muted);font-weight:600">'+esc(me.email)+'</span> <span style="font-size:10px;color:#16a34a;font-weight:800">v17 theme-contrast</span></p><button class="fr-btn" id="fr-logout">Log Out</button></div>'
+    +'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px"><p style="font-weight:800;color:var(--navy)">'+esc(myName())+' <span style="color:var(--muted);font-weight:600">'+esc(me.email)+'</span> <span style="font-size:10px;color:#16a34a;font-weight:800">v18 strict-contrast</span></p><button class="fr-btn" id="fr-logout">Log Out</button></div>'
     +'<form id="fr-add" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px"><input class="fr-input" id="fr-email" type="email" placeholder="Friend\'s email address"><button class="fr-btn gold" type="submit" style="min-height:44px">Send Friend Request</button></form>'
     +'<div id="fr-msg" style="font-size:13px;font-weight:700;color:var(--muted);min-height:18px;margin-top:8px"></div>'
     +'<h3 style="color:var(--navy);margin:14px 0 0">Friend Requests</h3><div id="fr-reqs"></div>'
