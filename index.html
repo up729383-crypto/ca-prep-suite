@@ -6029,7 +6029,7 @@ body:has(.mint-app){background:var(--bg-primary)}
 .mint-app [aria-label="Pick a day to plan"] button,.mint-app [aria-label="Pick your exam date"] button{color:var(--text-primary)}
 </style>
 <style>
-/* v38 header-compact */
+/* v39 contrast-fix */
 .mint-app{--shadow-card:0 1px 2px rgba(16,24,40,.06),0 8px 24px -12px rgba(16,24,40,.18);--shadow-lift:0 2px 4px rgba(16,24,40,.08),0 16px 32px -12px rgba(16,24,40,.24)}
 .mint-app[data-theme="midnight"],.mint-app[data-theme="charcoal"],.mint-app ::selection{background:var(--gold-soft);color:var(--text-primary)}
 .mint-app aside[aria-label="Sidebar"]{background:var(--bg-secondary)!important;border-color:var(--border-color)}
@@ -6384,7 +6384,7 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   if(!root.dataset.frBuilt){
    root.dataset.frBuilt='1';
    root.innerHTML='<div class="fr-card">'
-    +'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px"><p style="font-weight:800;color:var(--navy)">'+esc(myName())+' <span style="color:var(--muted);font-weight:600">'+esc(me.email)+'</span> <span style="font-size:10px;color:#16a34a;font-weight:800">v38 header-compact</span></p><button class="fr-btn" id="fr-logout">Log Out</button></div>'
+    +'<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px"><p style="font-weight:800;color:var(--navy)">'+esc(myName())+' <span style="color:var(--muted);font-weight:600">'+esc(me.email)+'</span> <span style="font-size:10px;color:#16a34a;font-weight:800">v39 contrast-fix</span></p><button class="fr-btn" id="fr-logout">Log Out</button></div>'
     +'<form id="fr-add" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px"><input class="fr-input" id="fr-email" type="email" placeholder="Friend\'s email address"><button class="fr-btn gold" type="submit" style="min-height:44px">Send Friend Request</button></form>'
     +'<div id="fr-msg" style="font-size:13px;font-weight:700;color:var(--muted);min-height:18px;margin-top:8px"></div>'
     +'<h3 style="color:var(--navy);margin:14px 0 0">Friend Requests</h3><div id="fr-reqs"></div>'
@@ -6569,5 +6569,5 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
  tick();
 })();
 </script>
-</body>
+<style>.fr-row{background:var(--surface-card)!important}.fr-btn:not(.gold){background:var(--surface-card)!important;color:var(--navy)!important}.fr-input{background:var(--surface-card)!important;color:var(--navy)!important}</style></body>
 </html>
