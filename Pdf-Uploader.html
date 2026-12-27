@@ -1,0 +1,160 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CA Prep Suite — PDF Uploader</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0b1020;color:#e8ecf8;padding:20px}
+.wrap{max-width:1000px;margin:auto}h1{font-size:22px}.sub{color:#9fb0d8;font-size:13px}
+#drop{border:2px dashed #33427a;border-radius:16px;padding:44px 20px;text-align:center;background:#121a36;cursor:pointer;margin:18px 0}
+#drop.over{border-color:#6d5cff;background:#18224a}
+select,button{padding:11px 14px;border-radius:10px;border:1px solid #33427a;background:#151e3d;color:#fff;font-size:14px}
+button{background:#6d5cff;border:none;cursor:pointer;font-weight:600}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+#status{color:#7ee2a8;font-size:13px;margin:12px 0;white-space:pre-line}
+.card{background:#121a36;border:1px solid #26315e;border-radius:16px;padding:18px;margin-bottom:14px}
+h2{color:#b9c6ff;font-size:17px;margin:26px 0 10px}h3{margin:0 0 10px}
+.tag{font-size:11px;letter-spacing:1.5px;color:#9fb0d8;font-weight:700}.ans{color:#7ee2a8}
+.a{border-top:1px solid #26315e;margin-top:14px;padding-top:14px}p{line-height:1.7;margin:0 0 12px}
+.chip{display:inline-block;background:#26315e;border-radius:20px;padding:3px 10px;font-size:12px;margin-left:8px}
+</style></head><body><div class="wrap">
+<h1>PDF Upload — Chapter-wise Q&A Auto</h1>
+<div class="sub">PDF daalo, header/footer auto filter, descriptive auto select, chapter-wise auto baant jayega.</div>
+<div id="drop">📄 PDF yahan drag karo ya click karke select karo<input type="file" id="file" accept="application/pdf" multiple hidden></div>
+<div class="row">
+<select id="subject"><option>Law</option><option>Advanced Accounting</option><option>Taxation</option><option>Costing</option><option>Auditing</option></select>
+<select id="mode"><option value="descriptive">Only Descriptive</option><option value="all">Descriptive + MCQ</option></select>
+<button id="download" disabled>Result Download (JSON)</button>
+</div>
+<div id="status"></div><div id="out"></div></div>
+<script type="module">
+import * as pdfjs from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.min.mjs';
+pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.worker.min.mjs';
+const CHAPTERS={
+'Law':["Preliminary","Incorporation of Company and Matters Incidental Thereto","Prospectus and Allotment of Securities","Share Capital and Debentures","Acceptance of Deposits by Companies","Registration of Charges","Management & Administration","Declaration and Payment of Dividend","Accounts of Companies","Audit and Auditors","Companies Incorporated Outside India","The Limited Liability Partnership Act, 2008","The General Clauses Act, 1897","Interpretation of Statutes","The Foreign Exchange Management Act, 1999"]};
+const KEYWORDS={
+'Preliminary':['section 2(','government company means','private company means'],
+'Incorporation of Company and Matters Incidental Thereto':['doctrine of indoor management','memorandum','articles of association','incorporation','ultra vires'],
+'Prospectus and Allotment of Securities':['private placement','prospectus','section 42','allotment of securities'],
+'Share Capital and Debentures':['section 48','variation of rights','debenture','share capital','preference shares'],
+'Acceptance of Deposits by Companies':['deposit','acceptance of deposits','share application money'],
+'Registration of Charges':['charge','section 77','section 79','section 84','receiver'],
+'Management & Administration':['annual general meeting','board meeting','section 96','register of members'],
+'Declaration and Payment of Dividend':['dividend','section 123','unpaid dividend'],
+'Accounts of Companies':['books of account','section 128','section 137','financial statements','accounting standards'],
+'Audit and Auditors':['auditor','section 139','internal auditor','audit'],
+'Companies Incorporated Outside India':['foreign company','section 379','incorporated outside india'],
+'The Limited Liability Partnership Act, 2008':['llp','limited liability partnership','designated partner'],
+'The General Clauses Act, 1897':['general clauses act'],
+'Interpretation of Statutes':['interpretation','non-obstante','usage','custom','maxim'],
+'The Foreign Exchange Management Act, 1999':['fema','foreign exchange','person resident in india','reserve bank']};
+let RESULT=[];
+const drop=document.getElementById('drop'),file=document.getElementById('file'),status=document.getElementById('status');
+drop.onclick=()=>file.click();
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');handle([...e.dataTransfer.files])};
+file.onchange=()=>handle([...file.files]);
+async function extractText(f){
+ const pdf=await pdfjs.getDocument({data:await f.arrayBuffer()}).promise;let lines=[];
+ for(let p=1;p<=pdf.numPages;p++){
+  const tc=await (await pdf.getPage(p)).getTextContent();let rows={};
+  tc.items.forEach(it=>{const y=Math.round(it.transform[5]);(rows[y]=rows[y]||[]).push(it)});
+  Object.keys(rows).sort((a,b)=>b-a).forEach(y=>{
+   const line=rows[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ').replace(/\s+/g,' ').trim();
+   if(line)lines.push(line);});
+ }
+ return lines;
+}
+function clean(lines){
+ const out=[];
+ for(let i=0;i<lines.length;i++){
+  const l=lines[i];
+  if(/SUGGESTED ANSWERS$/.test(l)&&l===l.toUpperCase()){if(/^\d+$/.test(lines[i+1]||''))i++;continue;}
+  if(/^\[PDF page/.test(l))continue;
+  out.push(l.replace(/\u0002/g,'-'));
+ }
+ return out;
+}
+function paragraphs(lines){
+ const ps=[];let cur='',prev='';
+ for(const l of lines){
+  const list=/^(\([a-e]\)|OR$|\([ivx]+\)|•|\(\d+\))\s/.test(l);
+  const prevEnd=prev&&prev.length<64&&/[.:;”")\]]$/.test(prev);
+  if(cur&&(list||prevEnd)){ps.push(cur);cur=l}else cur=(cur+' '+l).trim();
+  prev=l;
+ }
+ if(cur)ps.push(cur);
+ const merged=[];
+ for(const p of ps){
+  const prev=merged[merged.length-1];
+  if(prev&&(!/[.:;?!…”")\]]$/.test(prev)&&!prev.startsWith('•')||/^\(\d+ Marks?\)$/.test(p)||prev==='OR'))merged[merged.length-1]=prev+' '+p;
+  else merged.push(p);
+ }
+ return merged;
+}
+function splitQA(lines){
+ let start=lines.findIndex(l=>/Part II/.test(l)&&/Descriptive/.test(l));
+ if(document.getElementById('mode').value==='descriptive'&&start>=0)lines=lines.slice(start+1);
+ const blocks=[];let cur=null;
+ for(const l of lines){
+  const q=l.match(/^Question (\d+)$/),a=/^Answer$/.test(l);
+  if(q){cur={type:'Q',no:+q[1],lines:[]};blocks.push(cur)}
+  else if(a){cur={type:'A',lines:[]};blocks.push(cur)}
+  else if(cur)cur.lines.push(l);
+ }
+ const items=[];
+ for(let i=0;i<blocks.length;i+=2){
+  const Q=blocks[i],A=blocks[i+1];if(!Q||!A)continue;
+  const subs=['a','b','c','d','e'];
+  const qParts=splitSubs(Q.lines),aParts=splitSubs(A.lines);
+  subs.forEach(s=>{if(qParts[s]&&aParts[s])items.push({question_no:Q.no,sub:s,question:qParts[s],answer:aParts[s]})});
+  if(qParts['a_or']&&aParts['a_or'])items.push({question_no:Q.no,sub:'a_or',question:qParts['a_or'],answer:aParts['a_or']});
+ }
+ return items;
+}
+function splitSubs(lines){
+ const parts={};let cur=null;
+ lines.forEach((l,idx)=>{
+  let m=l.match(/^\(([a-e])\)\s/);
+  if(l==='OR'){cur='a_or';parts[cur]=parts[cur]||[];parts[cur].push(l);return}
+  if(m&&(!cur||subsOrder(m[1])>subsOrder(cur==='a_or'?'a':cur)||(cur==='a'&&/Alternate/.test(l)))){
+   cur=/Alternate/.test(l)?'a_or':m[1];parts[cur]=parts[cur]||[];
+  }
+  if(cur)parts[cur].push(l);
+ });
+ return parts;
+}
+function subsOrder(s){return 'abcde'.indexOf(s)}
+function categorize(item,chapters){
+ const text=(item.question.join(' ')+' '+item.answer.join(' ')).toLowerCase();let best=chapters[0],score=-1;
+ chapters.forEach(c=>{let s=0;(KEYWORDS[c]||[]).forEach(k=>{if(text.includes(k))s+=k.length});if(s>score){score=s;best=c}});
+ return best;
+}
+async function handle(files){
+ RESULT=[];document.getElementById('out').innerHTML='';
+ const subject=document.getElementById('subject').value;
+ const chapters=CHAPTERS[subject]||['Uncategorized'];
+ for(const f of files){
+  status.textContent+=`\n⏳ ${f.name} process ho raha hai...`;
+  const lines=clean(await extractText(f));
+  const items=splitQA(lines);
+  items.forEach(it=>{it.chapter=categorize(it,chapters);it.source=f.name;RESULT.push(it)});
+  status.textContent+=`\n✅ ${f.name}: ${items.length} sub-questions mile`;
+ }
+ render(chapters);
+ document.getElementById('download').disabled=!RESULT.length;
+}
+function render(chapters){
+ let h='';
+ chapters.forEach(c=>{
+  const items=RESULT.filter(i=>i.chapter===c);
+  h+=`<h2>${c}<span class="chip">${items.length}</span></h2>`;
+  if(!items)h+='<p style="color:#8fa1cf">Is PDF me is chapter se koi question nahi aaya.</p>';
+  items.forEach(i=>{
+   h+=`<div class="card"><h3>Question ${i.question_no} (${i.sub==='a_or'?'OR a':i.sub})</h3><div class="tag">QUESTION</div>${paragraphs(i.question).map(p=>`<p>${esc(p)}</p>`).join('')}<div class="a"><div class="tag ans">ANSWER</div>${paragraphs(i.answer).map(p=>`<p>${esc(p)}</p>`).join('')}</div></div>`;
+  });
+ });
+ document.getElementById('out').innerHTML=h;
+}
+const esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+document.getElementById('download').onclick=()=>{
+ const blob=new Blob([JSON.stringify(RESULT,null,2)],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='categorized.json';a.click();
+};
+</script></body></html>
