@@ -46,6 +46,15 @@ const SUBJECTS=[
 const SB_URL='https://xrkzpwxioutcsablevrw.supabase.co';
 const SB_KEY='sb_publishable_2HBUM7YENPaetD5iOgcvXQ_fxJOKoYn';
 let RESULT=[];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+$('subject').innerHTML=SUBJECTS.map(s=>`<option value="${s.db}">${s.name}</option>`).join('');
+$('subject').value='Law';
+const curSub=()=>SUBJECTS.find(s=>s.db===$('subject').value);
+function showChapters(){$('chapterList').innerHTML=curSub().chapters.map((c,i)=>`<b style="color:#e8ecf8">${i+1}.</b> ${esc(c)}`).join(' &nbsp; ');}
+$('subject').onchange=()=>{showChapters();RESULT.forEach(r=>r.chapter='');render();};
+showChapters();
+const drop=$('drop'),file=$('file');
 drop.onclick=()=>file.click();
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');handle([...e.dataTransfer.files])};
