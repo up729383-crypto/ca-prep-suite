@@ -334,7 +334,8 @@ $('applyAI').onclick=()=>{
   render();
  }catch(e){$('aiMsg').textContent='❌ JSON parse error: '+e.message;}
 };
-\n$('apply').onclick=applyManual;
+
+$('apply').onclick=applyManual;
 $('manual').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();applyManual();}});
 $('download').onclick=()=>{const a=document.createElement('a');
  a.href=URL.createObjectURL(new Blob([JSON.stringify(RESULT,null,2)],{type:'application/json'}));
@@ -348,7 +349,7 @@ $('save').onclick=async()=>{
  try{
   const attempt=$('attempt').value.trim();
   const batchId=crypto.randomUUID();
-  const rows=RESULT.map(i=>{const mm=(i.question+' '+i.answer).match(/\((\d+)\s*Marks?\)/i);return {subject,chapter:i.chapter,primary_chapter:i.primaryChapter||i.chapter,chapters:Array.isArray(i.chapters)&&i.chapters.length?i.chapters:[i.chapter],question_no:i.question_no,sub:i.sub,question:i.question,answer:i.answer,source_type:source,attempt:attempt||null,batch_id:batchId,marks:mm?+mm[1]:null,published:false};});
+  const rows=RESULT.map(i=>{const mm=(i.question+' '+i.answer).match(/\((\d+)\s*Marks?\)/i);return {subject,chapter:i.chapter,primary_chapter:i.primaryChapter||i.chapter,chapters:Array.isArray(i.chapters)&&i.chapters.length?i.chapters:(i.chapter?[i.chapter]:[]),question_no:i.question_no,sub:i.sub,question:i.question,answer:i.answer,source_type:source,attempt:attempt||null,batch_id:batchId,marks:mm?+mm[1]:null,published:false};});
   const r=await fetch(SB_URL+'/rest/v1/qa_items',{method:'POST',headers:{...headers,'Prefer':'return=minimal'},body:JSON.stringify(rows)});
   if(!r.ok)throw new Error((await r.text()).slice(0,250));
   const m=`✅ ${rows.length} questions save ho gaye (${subject} • ${source}).`;$('status').textContent=m;$('saveMsg').textContent=m;$('saveMsg').style.color='#7ee2a8';
