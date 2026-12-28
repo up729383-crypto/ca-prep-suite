@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CA Prep Suite — Chapter-wise Q&A</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0b1020;color:#e8ecf8;padding:20px}.wrap{max-width:1000px;margin:auto}h1{font-size:22px}.sub{color:#9fb0d8;font-size:13px}.card{background:#121a36;border:1px solid #26325e;border-radius:14px;padding:16px;margin:12px 0}.card h3{margin:0 0 8px;font-size:15px}.tag{font-size:11px;letter-spacing:1px;color:#7ea2ff;font-weight:700}.ans{color:#7ee2a8}.a{border-top:1px solid #26325e;margin-top:12px;padding-top:12px}p{line-height:1.75;font-size:14px;margin:8px 0;white-space:pre-wrap}h2{margin:26px 0 6px;font-size:18px}select{padding:10px 12px;border-radius:10px;border:1px solid #33427a;background:#151e3d;color:#fff}</style></head>
+<body><div class="wrap"><h1>Chapter-wise Questions & Answers</h1><p class="sub">ICAI Suggested Answers — chapter ke hisaab se</p>
+<select id="subject"><option>Law</option><option>Advanced Accounting</option><option>Taxation</option><option>Costing</option><option>Auditing</option></select>
+<div id="status" class="sub" style="margin:12px 0">Load ho raha hai...</div><div id="out"></div></div>
+<script>
+const SB_URL='https://xrkzpwxioutcsablevrw.supabase.co';
+const SB_KEY='sb_publishable_2HBUM7YENPaetD5iOgcvXQ_fxJOKoYn';
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+async function load(){
+ const subject=document.getElementById('subject').value;
+ const st=document.getElementById('status');st.textContent='Load ho raha hai...';
+ try{
+  const r=await fetch(SB_URL+'/rest/v1/qa_items?subject=eq.'+encodeURIComponent(subject)+'&order=chapter,question_no,sub&select=*',{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}});
+  if(!r.ok)throw new Error((await r.text()).slice(0,200));
+  const rows=await r.json();
+  if(!rows.length){st.textContent='Abhi is subject me koi question save nahi hai.';document.getElementById('out').innerHTML='';return;}
+  st.textContent=rows.length+' questions';
+  const groups={};rows.forEach(i=>{(groups[i.chapter]=groups[i.chapter]||[]).push(i)});
+  document.getElementById('out').innerHTML=Object.entries(groups).map(([ch,items])=>'<h2>'+esc(ch)+' <span class="sub">('+items.length+')</span></h2>'+items.map(i=>'<div class="card"><h3>Question '+i.question_no+' ('+(i.sub==='a_or'?'OR a':esc(i.sub))+')</h3><div class="tag">QUESTION</div>'+String(i.question||'').split(/\n+/).map(p=>'<p>'+esc(p)+'</p>').join('')+'<div class="a"><div class="tag ans">ANSWER</div>'+String(i.answer||'').split(/\n+/).map(p=>'<p>'+esc(p)+'</p>').join('')+'</div></div>').join('')).join('');
+ }catch(e){st.textContent='Load nahi hua: '+e.message}
+}
+document.getElementById('subject').addEventListener('change',load);load();
+</script></body></html>
