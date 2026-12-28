@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Table Fix v4 - CA Prep Suite — PDF Uploader</title>
+<title>Table Fix v5 - CA Prep Suite — PDF Uploader</title>
 <style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0b1020;color:#e8ecf8;padding:20px}
 .wrap{max-width:1000px;margin:auto}h1{font-size:22px}.sub{color:#9fb0d8;font-size:13px}
 #drop{border:2px dashed #33427a;border-radius:16px;padding:40px 20px;text-align:center;background:#121a36;cursor:pointer;margin:18px 0}
@@ -15,7 +15,7 @@ h3{margin:0 0 10px}.tag{font-size:11px;letter-spacing:1.5px;color:#9fb0d8;font-w
 .chip{display:inline-block;background:#26315e;border-radius:20px;padding:3px 10px;font-size:12px;margin-left:8px}
 textarea{width:100%;min-height:90px;padding:12px;border-radius:10px;border:1px solid #33427a;background:#151e3d;color:#fff;font-size:14px}
 </style></head><body><div class="wrap">
-<h1>PDF Upload — Questions Separate + Manual Chapter</h1><p class="sub">✅ Table Fix v4</p>
+<h1>PDF Upload — Questions Separate + Manual Chapter</h1><p class="sub">✅ Table Fix v5</p>
 <div class="sub">PDF daalo, question/answer alag hoga, chapter tum manually doge, source select karke Save karoge to sab users ko dikhega.</div>
 <div class="row">
 <label>Subject</label><select id="subject"></select>
@@ -78,21 +78,26 @@ async function extractText(f){
    if(/INTERMEDIATE EXAMINATION/.test(raw)&&raw===raw.toUpperCase())return;
    if(/^(CORPORATE AND OTHER LAWS|ADVANCED ACCOUNTING|TAXATION|COST AND MANAGEMENT ACCOUNTING|AUDITING AND ETHICS)$/.test(raw))return;
    if(/^\d{1,3}$/.test(raw)&&!table)return;
+   if(raw==='S.')return;
    // table header detect
    const pItem=its.find(i=>/Particulars/.test(i.str));
    const lItem=its.find(i=>/Legal/.test(i.str));
    if(pItem&&lItem){flush();table={c1:its[0].transform[4],c2:pItem.transform[4]-12,c3:lItem.transform[4]-12};
      lines.push('S. No. | Particulars | Legal Provision');return;}
+   const sItem=its.find(i=>/^Situation/.test(i.str.trim()));
+   const tItem=its.find(i=>/Threat to Independence/.test(i.str));
+   if(sItem&&tItem){flush();table={c1:sItem.transform[4]-32,c2:sItem.transform[4]-12,c3:tItem.transform[4]-12,exitX:sItem.transform[4]-12};
+     lines.push('S. No. | Situation | Threat to Independence');return;}
    if(table){
      const cols=['','',''];
      its.forEach(it=>{const x=it.transform[4];
        const idx=x<table.c2?0:(x<table.c3?1:2);
        cols[idx]+=(cols[idx]?' ':'')+it.str.trim();});
      const leftX=its[0].transform[4];
-     if(/^\([a-e]\)/.test(cols[0])||/^Question\b/.test(cols[0])||/^Answer$/.test(cols[0])||leftX<table.c1-18){
+     if(/^\([a-e]\)/.test(cols[0])||/^Question\b/.test(cols[0])||/^Answer$/.test(cols[0])||leftX<table.c1-18||(table.exitX&&leftX<table.exitX&&!/^\((i|ii|iii|iv|v|vi)\)$/.test(cols[0].trim()))){
        flush();table=null; // fall through to normal line below
      }else{
-       if(/^\d+\.?$/.test(cols[0].trim())&&(cols[1]||cols[2])){
+       if((/^\d+\.?$/.test(cols[0].trim())||/^\((i|ii|iii|iv|v|vi)\)$/.test(cols[0].trim()))&&(cols[1]||cols[2])){
          flush();row={a:cols[0].trim(),b:cols[1],c:cols[2]};
        }else if(row){
          if(cols[0])row.a+=' '+cols[0];
