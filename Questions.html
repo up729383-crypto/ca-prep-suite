@@ -78,7 +78,7 @@ function showChapters(idx){curSubject=SUBJECTS[idx];curChapter=null;crumb.textCo
  out.innerHTML='<button class="back" onclick="showSubjects()">← Subjects</button><div class="grid">'+
  chaptersFor(curSubject).map((ch,i)=>{const n=ROWS.filter(r=>subjMatch(r,curSubject)&&chapMatch(r,ch)).length;
   return `<div class="scard" onclick="showQuestions(${i})"><span class="num">${i+1}</span><h3>${esc(ch)}</h3><div class="count">${n} questions</div></div>`;}).join('')+'</div>';}
-function showQuestions(i){curAttempt='All';curMarks='All',curSort='new';curChapter=[...curSubject.chapters,...new Set(ROWS.filter(r=>subjMatch(r,curSubject)&&!curSubject.chapters.some(c=>chapMatch(r,c))).map(r=>r.chapter).filter(Boolean))][i];curFilter='All';renderQuestions();}
+function showQuestions(i){curAttempt='All';curMarks='All',curSort='new';curChapter=chaptersFor(curSubject)[i];curFilter='All';renderQuestions();}
 function setFilter(f){curFilter=f;renderQuestions();}
 function setAttempt(a){curAttempt=a;renderQuestions();}
 function setMarks(m){curMarks=m;renderQuestions();}
