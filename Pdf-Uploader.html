@@ -180,9 +180,15 @@ async function loadHistory(){
   $('histMsg').textContent=HIST.length+' questions saved hain';
  }catch(e){$('histMsg').textContent='❌ '+e.message;}
 }
-function groups(){const g={};
- HIST.forEach(i=>{const k=i.subject+'|'+(i.source_type||'Bina Source')+'|'+(i.attempt||'');(g[k]=g[k]||[]).push(i);});
- return Object.entries(g);}
+function groups(){const batches=[];
+ [...HIST].sort((a,b)=>(a.id||0)-(b.id||0)).forEach(i=>{
+  const k=i.subject+'|'+(i.source_type||'Bina Source')+'|'+(i.attempt||'');
+  const sig=i.question_no+'-'+i.sub;
+  let b=batches.find(x=>x.k===k&&!x.sigs.has(sig));
+  if(!b){b={k,items:[],sigs:new Set()};batches.push(b);}
+  b.items.push(i);b.sigs.add(sig);});
+ return batches.map(b=>[b.k,b.items]);}
+const idsQ=items=>'id=in.('+items.map(i=>i.id).join(',')+')';
 function renderHistory(){
  const sources=['RTP','MTP','PYQ','Study Material'];
  $('history').innerHTML=groups().map(([k,items],gi)=>{
@@ -207,34 +213,36 @@ function renderHistory(){
   </div>`;}).join('')||'<p class="sub">Abhi kuch save nahi hai.</p>';
 }
 async function api(path,method,body){
- const r=await fetch(SB_URL+'/rest/v1/qa_items?'+path,{method,headers:{...H,'Prefer':'return=minimal'},body:body?JSON.stringify(body):undefined});
- if(!r.ok)throw new Error((await r.text()).slice(0,200));}
+ const r=await fetch(SB_URL+'/rest/v1/qa_items?'+path,{method,headers:{...H,'Prefer':'return=representation'},body:body?JSON.stringify(body):undefined});
+ if(!r.ok)throw new Error((await r.text()).slice(0,200));
+ const t=await r.text();return t?JSON.parse(t):[];}
 const q=(subject,source,attempt)=>`subject=eq.${encodeURIComponent(subject)}&source_type=eq.${encodeURIComponent(source)}${attempt?'&attempt=eq.'+encodeURIComponent(attempt):'&attempt=is.null'}`;
-window.deleteBatch=async gi=>{const [subject,source,attempt]=groups()[gi][0].split('|');
+window.deleteBatch=async gi=>{const [k,items]=groups()[gi];const [subject,source,attempt]=k.split('|');
  if(!confirm(`${subject} ${source} ki poori PDF delete kar du?`))return;
- try{await api(q(subject,source,attempt),'DELETE');$('histMsg').textContent='✅ Poori PDF delete ho gayi';loadHistory();}
+ try{await api(idsQ(items),'DELETE');$('histMsg').textContent='✅ Poori PDF delete ho gayi';loadHistory();}
  catch(e){$('histMsg').textContent='❌ '+e.message;}};
 window.deleteChapter=async(gi,ci)=>{const [k,items]=groups()[gi];const [subject,source,attempt]=k.split('|');
  const ch=Object.keys(items.reduce((a,i)=>(a[i.chapter]=1,a),{}))[ci];
  if(!confirm(`"${ch}" chapter ke questions delete kar du?`))return;
- try{await api(q(subject,source,attempt)+`&chapter=eq.${encodeURIComponent(ch)}`,'DELETE');
+ try{await api(idsQ(items.filter(i=>i.chapter===ch)),'DELETE');
   $('histMsg').textContent='✅ Chapter delete ho gaya';loadHistory();}
  catch(e){$('histMsg').textContent='❌ '+e.message;}};
-window.editAttempt=async gi=>{const [subject,source,attempt]=groups()[gi][0].split('|');
+window.editAttempt=async gi=>{const [k,items]=groups()[gi];const [subject,source,attempt]=k.split('|');
  const na=$('att-'+gi).value.trim();
  if(!na){$('histMsg').textContent='Attempt likho, jaise May 2026';return;}
- try{await api(q(subject,source,attempt),'PATCH',{attempt:na});
-  $('histMsg').textContent='✅ Attempt lag gaya: '+na;loadHistory();}
- catch(e){$('histMsg').textContent='❌ '+e.message;}};
-window.moveBatch=async gi=>{const [subject,source,attempt]=groups()[gi][0].split('|');
+ try{const rows=await api(idsQ(items),'PATCH',{attempt:na});
+  if(!rows.length){alert('❌ Attempt nahi laga. Database permission (RLS policy) rok rahi hai.');return;}
+  alert('✅ Attempt lag gaya: '+na+' ('+rows.length+' questions)');loadHistory();}
+ catch(e){alert('❌ '+e.message);}};
+window.moveBatch=async gi=>{const [k,items]=groups()[gi];const [subject,source,attempt]=k.split('|');
  const ns=$('src-'+gi).value;if(ns===source)return;
- try{await api(q(subject,source,attempt),'PATCH',{source_type:ns});
+ try{await api(idsQ(items),'PATCH',{source_type:ns});
   $('histMsg').textContent=`✅ Source ${source} se ${ns} ho gaya`;loadHistory();}
  catch(e){$('histMsg').textContent='❌ '+e.message;}};
 window.moveChapter=async(gi,ci)=>{const [k,items]=groups()[gi];const [subject,source,attempt]=k.split('|');
  const ch=Object.keys(items.reduce((a,i)=>(a[i.chapter]=1,a),{}))[ci];
  const nc=$('ch-'+gi+'-'+ci).value;if(nc===ch)return;
- try{await api(q(subject,source,attempt)+`&chapter=eq.${encodeURIComponent(ch)}`,'PATCH',{chapter:nc});
+ try{await api(idsQ(items.filter(i=>i.chapter===ch)),'PATCH',{chapter:nc});
   $('histMsg').textContent='✅ Chapter badal gaya';loadHistory();}
  catch(e){$('histMsg').textContent='❌ '+e.message;}};
 $('histBtn').onclick=loadHistory;
