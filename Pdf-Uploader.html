@@ -42,7 +42,7 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:10px;border:1px s
  <div class="tag">AI CHAPTER MAPPING — PREVIEW ONLY</div>
  <p class="sub">Extracted questions ke liye AI prompt banao, kisi AI se JSON mapping lo, aur yahan paste karo. AI suggestions kabhi manual chapter selection ko overwrite nahi karengi.</p>
  <div class="row"><button id="makeAIPrompt" type="button">① AI Prompt Copy Karo</button><button id="downloadAIPrompt" type="button" style="background:#33427a">Prompt Download</button></div>
- <textarea id="aiMapping" placeholder='AI ka JSON response yahan paste karo: {"mappings":[{"question_no":1,"sub":"a","primaryChapter":"Chapter name","chapters":["Chapter name"]}]}'></textarea>
+ <textarea id="aiMapping" placeholder='AI ka JSON response yahan paste karo: {"mappings":[{"ref":"1a","primaryChapter":"Exact chapter name","chapters":["Exact chapter name"]}]}'></textarea>
  <div class="row"><button id="applyAI" type="button">② AI Suggestions Preview</button><button id="clearAI" type="button" style="background:#33427a">Clear Suggestions</button><span id="aiMsg" class="sub"></span></div>
  <div id="aiPreview" class="sub"></div>
 </div>
@@ -176,7 +176,7 @@ function clean(lines){const out=[];
  return out;}
 function splitSubs(lines){
  const parts={};let cur=null,first=-1;
- const subRe=/^\(\s*([a-e])\s*\)(?:\s+|$)/;
+ const subRe=/^\(\s*([a-z])\s*\)(?:\s+|$)/i;
  for(let i=0;i<lines.length;i++){if(subRe.test(lines[i])){first=i;break;}}
  const preamble=first>0?lines.slice(0,first):[];
  if(first<0){const body=lines.filter(x=>x.trim());if(body.length)parts.main=body;return parts;}
@@ -233,7 +233,7 @@ function splitQA(lines){
   let matched=0;
   keys.forEach(k=>{
    if(qp[k]&&ap[k]){
-    items.push({question_no:Q.no,sub:k,question:qp[k].join('\n'),answer:ap[k].join('\n'),chapter:''});matched++;
+    items.push({question_no:Q.no,sub:k,question:qp[k].join('\n'),answer:ap[k].join('\n'),chapter:'',chapters:[],primaryChapter:'',chapterSource:'none'});matched++;
    }else if(qp[k]||ap[k]){
     PARSE_WARNINGS.push('Q'+Q.no+' ('+k+'): question ya answer ka matching part nahi mila; auto-pair nahi kiya.');
    }
@@ -272,7 +272,7 @@ function applyManual(){
  const done=[],fail=[];
  const raw=$('manual').value.replace(/\(part\s*[ivx\d]+\)/gi,' ');
  const entries=raw.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
- const re=/^(?:q\s*)?(\d+)\s*(?:\(\s*)?([a-e](?:_or)?|or)?(?:\s*\))?\s*(or)?\s*[-:=]?\s*(?:chapter\s*)?(\d{1,2})$/i;
+ const re=/^(?:q\s*)?(\d+)\s*(?:\(\s*)?([a-z](?:_or)?|or)?(?:\s*\))?\s*(or)?\s*[-:=]?\s*(?:chapter\s*)?(\d{1,2})$/i;
  for(const entry of entries){
   const m=entry.match(re);
   if(!m){fail.push(entry);continue;}
