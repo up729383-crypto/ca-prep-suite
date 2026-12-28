@@ -85,7 +85,6 @@ $('adminLogin').onclick=async()=>{
  }catch(e){$('authMsg').textContent='❌ '+e.message;}
 };
 (async()=>{try{const raw=sessionStorage.getItem('ca_admin_session');if(raw)await acceptSession(JSON.parse(raw));}catch(e){sessionStorage.removeItem('ca_admin_session');}})();
-$('adminLogin').addEventListener('click',async()=>{ /* session persisted only after role verification */ });
 $('adminLogout').onclick=()=>{sessionStorage.removeItem('ca_admin_session');ACCESS_TOKEN=null;ADMIN_USER=null;H.Authorization='Bearer '+SB_KEY;document.body.classList.add('admin-locked');$('adminLogin').style.display='inline-block';$('adminLogout').style.display='none';$('authMsg').textContent='Logged out';$('history').innerHTML='';};
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('subject').innerHTML=SUBJECTS.map(s=>`<option value="${s.db}">${s.name}</option>`).join('');
@@ -173,10 +172,14 @@ function splitSubs(lines){
  const preamble=first>0?lines.slice(0,first):[];
  if(first<0){const body=lines.filter(x=>x.trim());if(body.length)parts.main=body;return parts;}
  for(const l of lines.slice(first)){
-  if(l.trim()==='OR'){cur='a_or';parts[cur]=parts[cur]||[];parts[cur].push(l);continue;}
+  // OR is an alternative within the current sub-question, not a new question key.
+  // Keep it in the current part so the following (b)/(c) label starts its own group.
   const m=l.match(subRe);
-  if(m&&cur!=='a_or'){
-   cur=m[1];parts[cur]=parts[cur]||[];
+  if(m){
+   cur=m[1];
+   parts[cur]=parts[cur]||[];
+   parts[cur].push(l);
+   continue;
   }
   if(cur)parts[cur].push(l);
  }
