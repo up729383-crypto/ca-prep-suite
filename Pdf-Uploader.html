@@ -45,8 +45,7 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:10px;border:1px s
 <div id="history"></div></div>
 <div id="out"></div></div></div>
 <script type="module">
-import * as pdfjs from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.min.mjs';
-pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.worker.min.mjs';
+// Load PDF.js only when a PDF is actually selected. Admin login must not depend on this CDN.
 const SUBJECTS=[
  {db:'Advanced Accounting',name:'Advanced Accounting',chapters:["Introduction to Accounting Standards","Framework for Preparation and Presentation of Financial Statements","Applicability of Accounting Standards","Presentation and Disclosures based Accounting Standards","Assets based Accounting Standards","Liabilities based Accounting Standards","Accounting Standards on Items Impacting Financial Statements","Buy-Back of Securities","Amalgamation","Internal Reconstruction","Liquidation","Financial Statements of Banking Companies","NBFCs","Consolidated Financial Statements","Accounting and Technology"]},
  {db:'Law',name:'Corporate and Other Laws',chapters:["Preliminary","Incorporation of Company and Matters Incidental Thereto","Prospectus and Allotment of Securities","Share Capital and Debentures","Acceptance of Deposits by Companies","Registration of Charges","Management & Administration","Declaration and Payment of Dividend","Accounts of Companies","Audit and Auditors","Companies Incorporated Outside India","The Limited Liability Partnership Act, 2008","The General Clauses Act, 1897","Interpretation of Statutes","The Foreign Exchange Management Act, 1999"]},
@@ -99,6 +98,8 @@ drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');handle([...e.dataTransfer.files])};
 file.onchange=()=>handle([...file.files]);
 async function extractText(f){
+ const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.min.mjs');
+ pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.worker.min.mjs';
  const pdf=await pdfjs.getDocument({data:await f.arrayBuffer()}).promise;let lines=[];
  let table=null,row=null;
  const flush=()=>{if(row)lines.push([row.a,row.b,row.c].map(x=>x.trim()).join(' | '));row=null;};
