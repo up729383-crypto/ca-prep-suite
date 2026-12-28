@@ -6645,6 +6645,35 @@ function hideOldTimer(){
   if(ph.indexOf('subject')>-1){var c=inp.closest('div[class*="rounded"]')||inp.parentElement;if(c)c.style.display='none';}
  });
 }
+
+var pipWin=null,pipTimer=null;
+async function openPip(){
+ if(!('documentPictureInPicture' in window)){alert('Floating Timer sirf Chrome / Edge laptop pe chalega.');return;}
+ if(pipWin&&!pipWin.closed){pipWin.focus();return;}
+ try{
+  pipWin=await documentPictureInPicture.requestWindow({width:280,height:190});
+ }catch(e){alert('Popup block ho gaya. Chrome me site ke liye popups allow karke phir Floating Timer dabao.');return;}
+ var d=pipWin.document;
+ d.title='Floating Timer';
+ d.body.style.cssText='margin:0;font-family:Arial,sans-serif;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:8px';
+ d.body.innerHTML='<div id="pip-subj" style="color:#E7C873;font-weight:700;font-size:14px"></div><div id="pip-time" style="font-size:42px;font-weight:800;font-variant-numeric:tabular-nums">00:00:00</div><button id="pip-btn" style="padding:8px 24px;border-radius:999px;border:1px solid #D4AF37;background:#111827;color:#E7C873;font-weight:800;cursor:pointer">Pause</button>';
+ d.getElementById('pip-btn').onclick=function(){
+   var cur=sess();
+   if(cur&&cur.runningSince)pause();
+   else if(cur)play(cur.subjectId,cur.subjectName);
+   else{var sel=document.querySelector('#ca-t-subject');if(sel&&sel.value)play(sel.value,sel.options[sel.selectedIndex].textContent);}
+   render();drawPip();
+ };
+ function drawPip(){
+   if(!pipWin||pipWin.closed){clearInterval(pipTimer);pipTimer=null;return;}
+   var cur=sess();
+   d.getElementById('pip-time').textContent=fmt(focusSecs());
+   d.getElementById('pip-subj').textContent=cur?(cur.subjectName||''):'Select subject';
+   d.getElementById('pip-btn').textContent=cur&&cur.runningSince?'Pause':'Resume';
+ }
+ drawPip();clearInterval(pipTimer);pipTimer=setInterval(drawPip,500);
+ pipWin.addEventListener('pagehide',function(){clearInterval(pipTimer);pipTimer=null;pipWin=null;});
+}
 function build(){
  var heads=[].slice.call(document.querySelectorAll('h1,h2'));
  var th=heads.find(function(h){return (h.textContent||'').trim()==='Timer'});
@@ -6658,6 +6687,7 @@ function build(){
  box.innerHTML='<select id="ca-t-subject">'+(opts||'<option value="">Select subject</option>')+'</select>'
  +'<div id="ca-ring-wrap"><svg id="ca-ring" width="260" height="260"><circle cx="130" cy="130" r="118" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10"/><circle id="ca-ring-fg" cx="130" cy="130" r="118" fill="none" stroke="#D4AF37" stroke-width="10" stroke-linecap="round" stroke-dasharray="741" stroke-dashoffset="741"/></svg>'
  +'<button id="ca-play" type="button"><div class="t" id="ca-focus">00:00:00</div><div class="i" id="ca-play-icon">▶</div></button></div>'
+ +'<button id="ca-pip-btn" type="button" style="margin:10px auto 4px;display:block;padding:10px 22px;border-radius:999px;border:1px solid #D4AF37;background:#111827;color:#E7C873;font-weight:800;cursor:pointer">Floating Timer</button>'
  +'<div id="ca-pause-note" style="min-height:20px;font-weight:800;color:#E7C873"></div>'
  +'<div id="ca-timer-stats"><div><span>Focus</span><b id="ca-st-focus">00:00:00</b></div><div><span>Subject Today</span><b id="ca-st-subj">00:00:00</b></div><div><span>Total Today</span><b id="ca-st-total">00:00:00</b></div></div>';
  var anchor=th.closest('section,header,div')||th;
@@ -6670,6 +6700,7 @@ function build(){
   render();
  };
  box.querySelector('#ca-t-subject').onchange=render;
+ box.querySelector('#ca-pip-btn').onclick=openPip;
 }
 function render(){
  checkPauseRule();
