@@ -135,7 +135,7 @@ function splitSubs(lines){const parts={};let cur=null;
  for(const l of lines){
   if(l==='OR'){cur='a_or';parts[cur]=parts[cur]||[];parts[cur].push(l);continue;}
   const m=l.match(/^\(\s*([a-e])\s*\)\s/);
-  if(m&&(!cur||order(m[1])>order(cur==='a_or'?'a':cur)||/Alternate/.test(l))){
+  if(m&&cur!=='a_or'&&(!cur||order(m[1])>order(cur)||/Alternate/.test(l))){
    cur=/Alternate/.test(l)?'a_or':m[1];parts[cur]=parts[cur]||[];}
   if(cur)parts[cur].push(l);
  }
