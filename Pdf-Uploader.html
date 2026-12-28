@@ -364,7 +364,7 @@ async function api(path,method,body){
  if(!r.ok)throw new Error((await r.text()).slice(0,200));
  const t=await r.text();return t?JSON.parse(t):[];}
 const q=(subject,source,attempt)=>`subject=eq.${encodeURIComponent(subject)}&source_type=eq.${encodeURIComponent(source)}${attempt?'&attempt=eq.'+encodeURIComponent(attempt):'&attempt=is.null'}`;
-window.setBatchPublished=async(gi,value)=>{const [k,items]=groups()[gi];if(!confirm((value==="true"?"Publish":"Unpublish")+" "+items.length+" questions?"))return;try{await api(idsQ(items)+"&select=id","PATCH",{published:value==="true"});$('histMsg').textContent="✅ Status updated";loadHistory();}catch(e){$('histMsg').textContent="❌ "+e.message;}};
+window.setBatchPublished=async(gi,value)=>{const [k,items]=groups()[gi];if(!confirm((value===true?"Publish":"Unpublish")+" "+items.length+" questions?"))return;try{await api(idsQ(items)+"&select=id","PATCH",{published:value===true});$('histMsg').textContent="✅ Status updated";loadHistory();}catch(e){$('histMsg').textContent="❌ "+e.message;}};
 window.deleteBatch=async gi=>{const [k,items]=groups()[gi];const [subject,source,attempt]=k.split('|');
  const pub=items.filter(i=>i.published===true).length;const draft=items.length-pub;
  if(!confirm(`${subject} • ${source}${attempt?' • '+attempt:''}\n${items.length} Q&A entries delete hongi (${pub} published, ${draft} draft). Yeh action undo nahi hoga. Continue?`))return;
