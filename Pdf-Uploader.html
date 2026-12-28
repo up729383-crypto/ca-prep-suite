@@ -340,7 +340,7 @@ function applyManual(){
  const done=[],fail=[];
  const raw=$('manual').value.replace(/\(part\s*[ivx\d]+\)/gi,' ');
  const entries=raw.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
- const re=/^(?:q\s*)?(\d+)\s*(?:\(\s*)?([a-z](?:_or)?|or)?(?:\s*\))?\s*(or)?\s*[-:=]?\s*(?:chapter\s*)?(\d{1,2})$/i;
+ const re=/^(?:q\s*)?(\d+)\s*(?:\(\s*)?([a-z](?:_or)?|or|main)?(?:\s*\))?\s*(or)?\s*(?:->|→|[-:=])?\s*(?:chapter\s*)?(\d{1,2})$/i;
  for(const entry of entries){
   const m=entry.match(re);
   if(!m){fail.push(entry);continue;}
