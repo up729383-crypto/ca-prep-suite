@@ -143,7 +143,7 @@ $('uploadLibraryPdf').onclick=async()=>{
 $('refreshPdfLibrary').onclick=loadPdfLibrary;$('pdfLibraryFilter').onchange=loadPdfLibrary;
 
 // Bulk import: identify the subject from any folder segment, so optional nested folders are supported.
-const normalizeFolderName=value=>String(value||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
+const normalizeFolderName=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
 const PYQ_SUBJECT_ALIASES={
  'advanced accounting':'Advanced Accounting','accounting':'Advanced Accounting','accounts':'Advanced Accounting','account':'Advanced Accounting',
  'law':'Law','corporate law':'Law','corporate and other laws':'Law','corporate other laws':'Law',
@@ -181,7 +181,7 @@ function identifyPyqFile(file){
 }
 $('uploadPyqFolder').onclick=async()=>{
  if(!ACCESS_TOKEN){$('pyqFolderStatus').textContent='Admin login required';return;}
- const files=[...$('pyqFolder').files].filter(f=>/\\.pdf\\s*$/i.test(f.name));
+ const files=[...$('pyqFolder').files].filter(f=>/\.pdf\s*$/i.test(f.name));
  const report=$('pyqFolderDetails');if(report)report.textContent='';
  if(!files.length){$('pyqFolderStatus').textContent='PYQ folder select karein jisme PDF files hon.';return;}
  $('uploadPyqFolder').disabled=true;
@@ -192,7 +192,7 @@ $('uploadPyqFolder').onclick=async()=>{
    const f=files[i];
    try{
     const info=identifyPyqFile(f);
-    if(info.error){failed.push(f.webkitRelativePath||f.name+' — '+info.error);continue;}
+    if(info.error){failed.push((f.webkitRelativePath||f.name)+' — '+info.error);continue;}
     const safeFile=f.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(-120)||'document.pdf';
     const objectName=encodeURIComponent(info.subjectObj.db)+'--PYQ--'+encodeURIComponent(info.attemptFolder)+'--'+Date.now()+'-'+i+'--'+safeFile;
     const response=await fetch(SB_URL+'/storage/v1/object/'+PDF_BUCKET+'/'+encodeURIComponent(objectName),{
