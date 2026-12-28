@@ -267,8 +267,8 @@ function applyManual(){
   const token=m[2].toLowerCase();
   const isOr=token.endsWith('_or')||token==='or'||!!m[3];
   const ch=chapters[+m[4]-1];
-  const item=token==='or'
-   ?RESULT.find(i=>i.question_no===+m[1]&&/_or$/.test(i.sub))
+  const item=isOr
+   ?RESULT.find(i=>i.question_no===+m[1]&&i.sub===(/^[a-e]$/.test(token)?token+'_or':RESULT.find(x=>x.question_no===+m[1]&&/_or$/.test(x.sub))?.sub))
    :RESULT.find(i=>i.question_no===+m[1]&&i.sub===token);
   if(!ch||!item){fail.push(m[0].trim());continue;}
   item.chapter=ch;done.push(`Q${m[1]}(${isOr?'OR':sub}) → ${m[4]}`);
