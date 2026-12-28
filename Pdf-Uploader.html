@@ -40,7 +40,7 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:10px;border:1px s
 <div id="chapterList" class="sub" style="line-height:1.9"></div></div>
 <div class="row"><button id="save" disabled>💾 Save to Website (sab users ko dikhega)</button>
 <button id="download" disabled>Result Download (JSON)</button><span id="saveMsg" style="font-size:14px;color:#7ee2a8"></span></div>
-<div class="card" style="margin-top:18px"><div class="tag">🗂️ UPLOAD HISTORY — saved PDFs delete / edit karo</div>
+<div class="card" style="margin-top:18px"><div class="tag">🗂️ UPLOAD HISTORY — saved Q&A batches edit / delete karo</div>
 <div class="row"><button id="histBtn">History Load Karo</button><span id="histMsg" class="sub"></span></div>
 <div id="history"></div></div>
 <div id="out"></div></div></div>
@@ -333,7 +333,7 @@ function renderHistory(){
     <button onclick="moveBatch(${gi})">Edit Source</button>
     <input id="att-${gi}" placeholder="May 2026" value="${esc(attempt||'')}" style="width:120px">
     <button onclick="editAttempt(${gi})">Edit Attempt</button><button onclick="setBatchPublished(${gi},${items.every(i=>i.published===true)? "false":"true"})">${items.every(i=>i.published===true)?"Unpublish":"Publish"}</button>
-    <button style="background:#c0392b" onclick="deleteBatch(${gi})">🗑️ Poori PDF Delete</button></div>
+    <button style="background:#c0392b" onclick="deleteBatch(${gi})">🗑️ Q&A Batch Delete</button></div>
    ${Object.entries(chs).map(([ch,n],ci)=>`<div class="row" style="justify-content:space-between;border-top:1px solid #26315e;padding-top:8px">
      <span style="font-size:13px">${esc(ch)} <span class="sub">(${n})</span></span>
      <span class="row" style="margin:0">
@@ -351,12 +351,14 @@ async function api(path,method,body){
 const q=(subject,source,attempt)=>`subject=eq.${encodeURIComponent(subject)}&source_type=eq.${encodeURIComponent(source)}${attempt?'&attempt=eq.'+encodeURIComponent(attempt):'&attempt=is.null'}`;
 window.setBatchPublished=async(gi,value)=>{const [k,items]=groups()[gi];if(!confirm((value==="true"?"Publish":"Unpublish")+" "+items.length+" questions?"))return;try{await api(idsQ(items)+"&select=id","PATCH",{published:value==="true"});$('histMsg').textContent="✅ Status updated";loadHistory();}catch(e){$('histMsg').textContent="❌ "+e.message;}};
 window.deleteBatch=async gi=>{const [k,items]=groups()[gi];const [subject,source,attempt]=k.split('|');
- if(!confirm(`${subject} ${source} ki poori PDF delete kar du?`))return;
- try{await api(idsQ(items),'DELETE');$('histMsg').textContent='✅ Poori PDF delete ho gayi';loadHistory();}
+ const pub=items.filter(i=>i.published===true).length;const draft=items.length-pub;
+ if(!confirm(`${subject} • ${source}${attempt?' • '+attempt:''}\n${items.length} Q&A entries delete hongi (${pub} published, ${draft} draft). Yeh action undo nahi hoga. Continue?`))return;
+ try{await api(idsQ(items),'DELETE');$('histMsg').textContent='✅ Q&A batch delete ho gaya';loadHistory();}
  catch(e){$('histMsg').textContent='❌ '+e.message;}};
 window.deleteChapter=async(gi,ci)=>{const [k,items]=groups()[gi];const [subject,source,attempt]=k.split('|');
  const ch=Object.keys(items.reduce((a,i)=>(a[i.chapter]=1,a),{}))[ci];
- if(!confirm(`"${ch}" chapter ke questions delete kar du?`))return;
+ const targets=items.filter(i=>i.chapter===ch);const pub=targets.filter(i=>i.published===true).length;const draft=targets.length-pub;
+ if(!confirm(`Chapter: "${ch}"\n${targets.length} Q&A entries delete hongi (${pub} published, ${draft} draft). Yeh action undo nahi hoga. Continue?`))return;
  try{await api(idsQ(items.filter(i=>i.chapter===ch)),'DELETE');
   $('histMsg').textContent='✅ Chapter delete ho gaya';loadHistory();}
  catch(e){$('histMsg').textContent='❌ '+e.message;}};
