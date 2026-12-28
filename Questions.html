@@ -38,8 +38,8 @@ let ROWS=[],curSubject=null,curChapter=null,curFilter='All',curAttempt='All',cur
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const cleanText=s=>{let t=String(s||'').trim();try{const j=JSON.parse(t);if(Array.isArray(j))t=j.join('\n');}catch(e){}
  return t.replace(/\*\*/g,'').replace(/^\[\s*"/,'').replace(/"\s*\]$/,'').replace(/"\s*,\s*"/g,'\n').replace(/\\n/g,'\n').replace(/\\"/g,'"');};
-const paras=s=>{const lines=cleanText(s).split(/\n+/).map(x=>x.trim()).filter(x=>x&&!/^[Il|]$/.test(x));
- const starter=/^(As per |In the situation|Therefore,|Hence,|So, |Original |Contracted |Actual |Premature |Reduction of|\d\.\s|\([a-z]\)\s|\(\d+\)\s|•)/;
+const paras=s=>{const lines=cleanText(s).replace(/\s+(?=(?:\([a-e]\)|[a-e][.)]|\(\d+\)|\d+[.)])\s+)/gi,'\n').split(/\n+/).map(x=>x.trim()).filter(x=>x&&!/^[Il|]$/.test(x));
+ const starter=/^(As per |In the situation|Therefore,|Hence,|So, |Original |Contracted |Actual |Premature |Reduction of|\d+[.)]\s|\([a-z]\)\s|[a-z][.)]\s|\(\d+\)\s|[ivx]+\)\s|•|-\s)/i;
  const ps=[];let cur='';for(const l of lines){if(cur&&(starter.test(l)||l.includes('|'))){ps.push(cur);cur=l;}else cur=cur?cur+' '+l:l;}
  if(cur)ps.push(cur);return ps.map(x=>{
   if(x.includes('|')){const cells=x.split('|').map(c=>c.trim());
