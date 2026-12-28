@@ -166,38 +166,69 @@ function clean(lines){const out=[];
   ll=ll.replace(/^(S\. No\.)\s+(Particulars.*?)\s+(Legal Provision)$/,'$1 | $2 | $3');
   out.push(ll);}
  return out;}
-function splitSubs(lines){const parts={};let cur=null;
- const order=s=>'abcde'.indexOf(s);
- for(const l of lines){
-  if(l==='OR'){cur='a_or';parts[cur]=parts[cur]||[];parts[cur].push(l);continue;}
-  const m=l.match(/^\(\s*([a-e])\s*\)\s/);
-  if(m&&cur!=='a_or'&&(!cur||order(m[1])>order(cur)||/Alternate/.test(l))){
-   cur=/Alternate/.test(l)?'a_or':m[1];parts[cur]=parts[cur]||[];}
+function splitSubs(lines){
+ const parts={};let cur=null,first=-1;
+ const subRe=/^\(\s*([a-e])\s*\)(?:\s+|$)/;
+ for(let i=0;i<lines.length;i++){if(subRe.test(lines[i])){first=i;break;}}
+ const preamble=first>0?lines.slice(0,first):[];
+ if(first<0){const body=lines.filter(x=>x.trim());if(body.length)parts.main=body;return parts;}
+ for(const l of lines.slice(first)){
+  if(l.trim()==='OR'){cur='a_or';parts[cur]=parts[cur]||[];parts[cur].push(l);continue;}
+  const m=l.match(subRe);
+  if(m&&cur!=='a_or'){
+   cur=m[1];parts[cur]=parts[cur]||[];
+  }
   if(cur)parts[cur].push(l);
  }
- return parts;}
+ // Common question/answer instructions before (a), (b), etc. are retained with each part.
+ Object.keys(parts).forEach(k=>{if(preamble.length)parts[k]=[...preamble,...parts[k]];});
+ return parts;
+}
+let PARSE_WARNINGS=[];
 function splitQA(lines){
- let start=lines.findIndex(l=>/Part II/.test(l)&&/Descriptive/.test(l));
- if(start>=0)lines=lines.slice(start+1);
+ const start=lines.findIndex(l=>/Part II/.test(l)&&/Descriptive/.test(l));
+ if(start>=0){
+  if(lines.slice(0,start).some(l=>/Part I/.test(l)))PARSE_WARNINGS.push('Part I MCQs/answer key is present but this parser currently extracts only Part II descriptive Q&A.');
+  lines=lines.slice(start+1);
+ }else PARSE_WARNINGS.push('Part II Descriptive marker nahi mila; is PDF ka extraction scope manually verify karein.');
  const blocks=[];let cur=null;
  for(const l of lines){
-  const q=l.match(/^Question (\d+)$/);
+  const q=l.match(/^Question\s+(\d+)$/i);
   if(q){cur={type:'Q',no:+q[1],lines:[]};blocks.push(cur);}
-  else if(/^Answer$/.test(l)){cur={type:'A',lines:[]};blocks.push(cur);}
+  else if(/^Answer$/i.test(l.trim())){cur={type:'A',lines:[]};blocks.push(cur);}
   else if(cur)cur.lines.push(l);
  }
  const items=[];
- for(let i=0;i<blocks.length;i+=2){const Q=blocks[i],A=blocks[i+1];if(!Q||!A)continue;
+ for(let i=0;i<blocks.length;i+=2){
+  const Q=blocks[i],A=blocks[i+1];
+  if(!Q||!A){PARSE_WARNINGS.push(Q?'Q'+Q.no+': answer block nahi mila.':'Extra answer block mila, matching question nahi mila.');continue;}
+  if(Q.type!=='Q'||A.type!=='A'){
+   PARSE_WARNINGS.push('Question/Answer sequence mismatch near '+(Q.no?'Q'+Q.no:'unknown block')+'; review required.');continue;
+  }
   const qp=splitSubs(Q.lines),ap=splitSubs(A.lines);
-  ['a','b','c','d','e','a_or'].forEach(s=>{
-   if(qp[s]&&ap[s])items.push({question_no:Q.no,sub:s,question:qp[s].join('\n'),answer:ap[s].join('\n'),chapter:''});});
+  const keys=['a','b','c','d','e','a_or','main'];
+  let matched=0;
+  keys.forEach(k=>{
+   if(qp[k]&&ap[k]){
+    items.push({question_no:Q.no,sub:k,question:qp[k].join('\n'),answer:ap[k].join('\n'),chapter:''});matched++;
+   }else if(qp[k]||ap[k]){
+    PARSE_WARNINGS.push('Q'+Q.no+' ('+k+'): question ya answer ka matching part nahi mila; auto-pair nahi kiya.');
+   }
+  });
+  if(!matched)PARSE_WARNINGS.push('Q'+Q.no+': koi matched question-answer part extract nahi hua.');
  }
- return items;}
-async function handle(files){RESULT=[];$('out').innerHTML='';$('status').textContent='';
+ return items;
+}
+async function handle(files){RESULT=[];PARSE_WARNINGS=[];$('out').innerHTML='';$('status').textContent='';
  for(const f of files){$('status').textContent+=`\n⏳ ${f.name} process ho raha hai...`;
-  const items=splitQA(clean(await extractText(f)));
-  RESULT.push(...items);
-  $('status').textContent+=`\n✅ ${f.name}: ${items.length} sub-questions mile`;}
+  try{
+   const items=splitQA(clean(await extractText(f)));
+   RESULT.push(...items);
+   $('status').textContent+=`\n✅ ${f.name}: ${items.length} Q&A parts extract hue`;
+  }catch(e){PARSE_WARNINGS.push(f.name+': PDF read error — '+e.message);$('status').textContent+='\n❌ '+f.name+': '+e.message;}
+ }
+ if(PARSE_WARNINGS.length)$('status').textContent+='\n⚠️ REVIEW REQUIRED ('+PARSE_WARNINGS.length+'):\n• '+PARSE_WARNINGS.join('\n• ');
+ else $('status').textContent+='\n✅ Parser warnings nahi mile. Phir bhi PDF se manually compare karein.';
  render();}
 function paras(t){return String(t||'').split(/\n+/).filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('');}
 function render(){
