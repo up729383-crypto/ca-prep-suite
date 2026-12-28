@@ -260,22 +260,23 @@ window.setChapter=(idx,v)=>{RESULT[idx].chapter=v;};
 $('source').onchange=render;
 function applyManual(){
  const chapters=curSub().chapters;let done=[],fail=[];
- let raw=$('manual').value.replace(/\(part\s*[ivx\d]+\)/gi,' ');
- const re=/(?:q\s*)?(\d+)\s*\(?\s*(a_or|b_or|c_or|d_or|e_or|or|[a-e])\s*\)?\s*(or)?\s*[-:=]?\s*(?:chapter\s*)?(\d{1,2})/gi;
- let m,found=false;
- while((m=re.exec(raw))!==null){found=true;
+ const raw=$('manual').value.replace(/\\(part\\s*[ivx\\d]+\\)/gi,' ');
+ const entries=raw.split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean);
+ const re=/^(?:q\\s*)?(\\d+)\\s*\\(?\\s*(a_or|b_or|c_or|d_or|e_or|or|[a-e])\\s*\\)?\\s*(or)?\\s*[-:=]?\\s*(?:chapter\\s*)?(\\d{1,2})$/i;
+ for(const entry of entries){
+  const m=entry.match(re);
+  if(!m){fail.push(entry);continue;}
   const token=m[2].toLowerCase();
   const isOr=token.endsWith('_or')||token==='or'||!!m[3];
-  const ch=chapters[+m[4]-1];
-  const item=isOr
-   ?RESULT.find(i=>i.question_no===+m[1]&&i.sub===(/^[a-e]$/.test(token)?token+'_or':RESULT.find(x=>x.question_no===+m[1]&&/_or$/.test(x.sub))?.sub))
-   :RESULT.find(i=>i.question_no===+m[1]&&i.sub===token);
-  if(!ch||!item){fail.push(m[0].trim());continue;}
-  item.chapter=ch;done.push(`Q${m[1]}(${isOr?'OR':item.sub}) → ${m[4]}`);
+  const chapterNo=+m[4],ch=chapters[chapterNo-1];
+  const sub=token.endsWith('_or')?token:(token==='or'?null:(isOr?token+'_or':token));
+  const item=RESULT.find(i=>i.question_no===+m[1]&&(sub?i.sub===sub:/_or$/.test(i.sub)));
+  if(!ch||!item){fail.push(entry);continue;}
+  item.chapter=ch;done.push(`Q${m[1]}(${isOr?'OR '+item.sub.replace('_or',''):item.sub}) → ${chapterNo}`);
  }
- if(!found)fail.push('format samajh nahi aaya');
+ if(!entries.length)fail.push('format samajh nahi aaya');
  render();
- $('manualMsg').textContent=(done.length?'✅ '+done.join(', '):'')+(fail.length?' ❌ '+fail.join(', '):'');
+ $('manualMsg').textContent=(done.length?'✅ '+done.join(', '):'')+(fail.length?' ❌ Check: '+fail.join(', '):'');
 }
 $('apply').onclick=applyManual;
 $('manual').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();applyManual();}});
