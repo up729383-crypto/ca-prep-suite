@@ -29,7 +29,7 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:10px;border:1px s
 <label>Subject</label><select id="subject"></select>
 <label>Attempt</label><input id="attempt" placeholder="May 2026" style="width:130px">
 <label>Source</label><select id="source"><option>RTP</option><option>MTP</option><option>PYQ</option><option>Study Material</option></select>
-<label><input type="checkbox" id="replace"> Purane unpublished drafts replace karo (published questions safe rahenge)</label>
+<span class="sub">Har upload alag batch banega. Purane batches History se alag manage karein.</span>
 </div>
 <div id="drop">📄 PDF yahan drag karo ya click karke select karo<input type="file" id="file" accept="application/pdf" multiple hidden></div>
 <div id="status"></div>
@@ -288,10 +288,6 @@ $('save').onclick=async()=>{
   const headers=authHeaders();
  $('save').disabled=true;$('status').textContent='⏳ Save ho raha hai...';
  try{
-  if($('replace').checked){
-   const att=$('attempt').value.trim();const attemptFilter=att?'&attempt=eq.'+encodeURIComponent(att):'&attempt=is.null';const d=await fetch(`${SB_URL}/rest/v1/qa_items?subject=eq.${encodeURIComponent(subject)}&source_type=eq.${encodeURIComponent(source)}&published=eq.false${attemptFilter}`,{method:'DELETE',headers});
-   if(!d.ok)throw new Error((await d.text()).slice(0,250));
-  }
   const attempt=$('attempt').value.trim();
   const batchId=crypto.randomUUID();
   const rows=RESULT.map(i=>{const mm=(i.question+' '+i.answer).match(/\((\d+)\s*Marks?\)/i);return {subject,chapter:i.chapter,question_no:i.question_no,sub:i.sub,question:i.question,answer:i.answer,source_type:source,attempt:attempt||null,batch_id:batchId,marks:mm?+mm[1]:null,published:false};});
