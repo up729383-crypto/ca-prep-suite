@@ -17,11 +17,6 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:10px;border:1px s
 </style></head><body><div class="wrap">
 <h1>PDF Upload — Questions Separate + Manual Chapter</h1>
 <div class="sub">PDF daalo, question/answer alag hoga, chapter tum manually doge, source select karke Save karoge to sab users ko dikhega.</div>
-<div class="card" id="loginBox"><div class="tag">🔒 ADMIN LOGIN — Save sirf login ke baad hoga</div>
-<div class="row"><input id="email" type="email" placeholder="Tumhara email" style="flex:1;min-width:200px">
-<input id="password" type="password" placeholder="Password" style="flex:1;min-width:160px">
-<button id="loginBtn">Login</button><button id="logoutBtn" style="display:none;background:#33427a">Logout</button></div>
-<div id="loginMsg" class="sub"></div></div>
 <div class="row">
 <label>Subject</label><select id="subject"></select>
 <label>Source</label><select id="source"><option>RTP</option><option>MTP</option><option>PYQ</option><option>Study Material</option></select>
@@ -51,29 +46,6 @@ const SUBJECTS=[
 const SB_URL='https://xrkzpwxioutcsablevrw.supabase.co';
 const SB_KEY='sb_publishable_2HBUM7YENPaetD5iOgcvXQ_fxJOKoYn';
 let RESULT=[];
-let TOKEN=sessionStorage.getItem('sb_token')||'';
-function loginUI(){$('logoutBtn').style.display=TOKEN?'':'none';
- $('loginMsg').textContent=TOKEN?'✅ Login hai, Save chalega.':'Login nahi hai, Save nahi chalega.';}
-$('loginBtn').onclick=async()=>{
- $('loginMsg').textContent='⏳ Login ho raha hai...';
- try{const r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',
-  headers:{'apikey':SB_KEY,'Content-Type':'application/json'},
-  body:JSON.stringify({email:$('email').value.trim(),password:$('password').value})});
-  const j=await r.json();if(!r.ok)throw new Error(j.error_description||j.msg||'Login fail');
-  TOKEN=j.access_token;sessionStorage.setItem('sb_token',TOKEN);loginUI();
- }catch(e){$('loginMsg').textContent='❌ '+e.message;}};
-$('logoutBtn').onclick=()=>{TOKEN='';sessionStorage.removeItem('sb_token');loginUI();};
-loginUI();
-
-const $=id=>document.getElementById(id);
-const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-$('subject').innerHTML=SUBJECTS.map(s=>`<option value="${s.db}">${s.name}</option>`).join('');
-$('subject').value='Law';
-const curSub=()=>SUBJECTS.find(s=>s.db===$('subject').value);
-function showChapters(){$('chapterList').innerHTML=curSub().chapters.map((c,i)=>`<b style="color:#e8ecf8">${i+1}.</b> ${esc(c)}`).join(' &nbsp; ');}
-$('subject').onchange=()=>{showChapters();RESULT.forEach(r=>r.chapter='');render();};
-showChapters();
-const drop=$('drop'),file=$('file');
 drop.onclick=()=>file.click();
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');handle([...e.dataTransfer.files])};
@@ -169,8 +141,7 @@ $('save').onclick=async()=>{
  const missing=RESULT.filter(i=>!i.chapter);
  if(missing.length){const m='⚠️ Pehle sabko chapter do. Bina chapter: '+missing.map(i=>'Q'+i.question_no+'('+i.sub+')').join(', ');$('status').textContent=m;$('saveMsg').textContent=m;$('saveMsg').style.color='#ff9c9c';return;}
  const subject=$('subject').value,source=$('source').value;
- if(!TOKEN){const m='🔒 Pehle upar login karo, phir Save hoga.';$('status').textContent=m;$('saveMsg').textContent=m;$('saveMsg').style.color='#ff9c9c';window.scrollTo({top:0,behavior:'smooth'});return;}
- const headers={'apikey':SB_KEY,'Authorization':'Bearer '+TOKEN,'Content-Type':'application/json'};
+  const headers={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
  $('save').disabled=true;$('status').textContent='⏳ Save ho raha hai...';
  try{
   if($('replace').checked){
