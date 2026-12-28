@@ -173,6 +173,21 @@ function identifyPyqFile(file){
  }
  // Some PYQ collections put the subject in the PDF filename instead
  // (for example "1) Account_.pdf", "2) Law.pdf", "6) FM SM.pdf").
+ // ICAI Intermediate Suggested Answers use the standard sa1-sa6 paper numbering.
+ // The subject is encoded in the filename even when the folder only names the attempt.
+ const suggestedAnswerMatch=file.name.match(/(?:^|[-_])sa([1-6])(?:[-_.]|$)/i);
+ if(!subjectObj && suggestedAnswerMatch){
+  const suggestedAnswerSubjects={
+   '1':'Advanced Accounting',
+   '2':'Law',
+   '3':'Taxation',
+   '4':'Costing',
+   '5':'Auditing',
+   '6':'FM-SM'
+  };
+  const db=suggestedAnswerSubjects[suggestedAnswerMatch[1]];
+  subjectObj=SUBJECTS.find(x=>x.db===db)||null;
+ }
  if(!subjectObj){
   const filenameStem=file.name.replace(/\.pdf\s*$/i,'').replace(/^\s*\d+\s*[)\].-]?\s*/,'');
   const cleanedStem=normalizeFolderName(filenameStem).replace(/\b(answers?|solutions?)\b/g,' ').replace(/\s+/g,' ').trim();
