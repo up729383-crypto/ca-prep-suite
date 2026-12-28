@@ -145,12 +145,13 @@ $('refreshPdfLibrary').onclick=loadPdfLibrary;$('pdfLibraryFilter').onchange=loa
 // Bulk import: identify the subject from any folder segment, so optional nested folders are supported.
 const normalizeFolderName=value=>String(value||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\s+/g,' ');
 const PYQ_SUBJECT_ALIASES={
- 'advanced accounting':'Advanced Accounting','accounting':'Advanced Accounting','accounts':'Advanced Accounting','account':'Advanced Accounting',
+ 'advanced accounting':'Advanced Accounting','accounting':'Advanced Accounting','accounts':'Advanced Accounting','account':'Advanced Accounting','advance account':'Advanced Accounting','advanced account':'Advanced Accounting','advanced accounts':'Advanced Accounting','adv acc':'Advanced Accounting','accouning':'Advanced Accounting',
  'law':'Law','corporate law':'Law','corporate and other laws':'Law','corporate other laws':'Law',
  'tax':'Taxation','taxation':'Taxation','income tax':'Taxation','direct tax':'Taxation','indirect tax':'Taxation','gst':'Taxation',
  'costing':'Costing','cost':'Costing','cost and management accounting':'Costing',
  'audit':'Auditing','auditing':'Auditing','auditing and ethics':'Auditing',
- 'fm sm':'FM-SM','fm and sm':'FM-SM','financial management':'FM-SM','strategic management':'FM-SM','financial management and strategic management':'FM-SM'
+ 'fm sm':'FM-SM','fm and sm':'FM-SM','fmsm':'FM-SM','fm eco':'FM-SM','fm economics':'FM-SM','financial management':'FM-SM','strategic management':'FM-SM','financial management and strategic management':'FM-SM',
+ 'eis sm':'FM-SM','eissm':'FM-SM','eis and sm':'FM-SM','enterprise information systems sm':'FM-SM'
 };
 const PYQ_SUBJECT_LOOKUP=new Map();
 for(const sub of SUBJECTS){
@@ -174,7 +175,14 @@ function identifyPyqFile(file){
  // (for example "1) Account_.pdf", "2) Law.pdf", "6) FM SM.pdf").
  if(!subjectObj){
   const filenameStem=file.name.replace(/\.pdf\s*$/i,'').replace(/^\s*\d+\s*[)\].-]?\s*/,'');
-  subjectObj=PYQ_SUBJECT_LOOKUP.get(normalizeFolderName(filenameStem))||null;
+  const cleanedStem=normalizeFolderName(filenameStem).replace(/\b(answers?|solutions?)\b/g,' ').replace(/\s+/g,' ').trim();
+  subjectObj=PYQ_SUBJECT_LOOKUP.get(cleanedStem)||PYQ_SUBJECT_LOOKUP.get(normalizeFolderName(filenameStem))||null;
+  if(!subjectObj){
+   const compact=cleanedStem.replace(/\s+/g,'');
+   const compactAliases={'eissm':'FM-SM','fmsm':'FM-SM','advanceaccount':'Advanced Accounting','advancedaccount':'Advanced Accounting'};
+   const db=compactAliases[compact];
+   if(db)subjectObj=SUBJECTS.find(x=>x.db===db)||null;
+  }
  }
  if(!subjectObj)return {error:'Subject folder ya PDF filename match nahi hua. Folder: '+(folders.join(' / ')||'(no folder)')+'; file: '+file.name};
  const ignored=new Set(['pyq','previous year questions','previous year question papers','question papers','papers','pdf','pdfs']);
@@ -203,7 +211,8 @@ $('uploadPyqFolder').onclick=async()=>{
     const info=identifyPyqFile(f);
     if(info.error){failed.push((f.webkitRelativePath||f.name)+' — '+info.error);continue;}
     const safeFile=f.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(-120)||'document.pdf';
-    const objectName=encodeURIComponent(info.subjectObj.db)+'--PYQ--'+encodeURIComponent(info.attemptFolder)+'--'+Date.now()+'-'+i+'--'+safeFile;
+    // Keep the Storage object key as plain text; encode the complete path exactly once in the request URL.
+    const objectName=info.subjectObj.db+'--PYQ--'+info.attemptFolder+'--'+Date.now()+'-'+i+'--'+safeFile;
     const response=await fetch(SB_URL+'/storage/v1/object/'+PDF_BUCKET+'/'+encodeURIComponent(objectName),{
      method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+ACCESS_TOKEN,'Content-Type':'application/pdf','x-upsert':'false'},body:f
     });
