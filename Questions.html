@@ -1,108 +1,25 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>CA Prep Suite — Questions</title>
-<style>
-*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0b1020;color:#e8ecf8;padding:20px}
-.wrap{max-width:1100px;margin:auto}h1{font-size:22px;margin:0 0 4px}.sub{color:#9fb0d8;font-size:13px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin-top:18px}
-.scard{background:#121a36;border:1px solid #26325e;border-radius:16px;padding:20px;cursor:pointer;transition:.15s}
-.scard:hover{border-color:#6d5cff;transform:translateY(-2px)}
-.scard h3{margin:0 0 6px;font-size:16px}.count{color:#7ee2a8;font-size:13px;font-weight:600}
-.num{display:inline-flex;width:26px;height:26px;border-radius:50%;background:#26325e;color:#b9c6ff;align-items:center;justify-content:center;font-size:12px;font-weight:700;margin-bottom:10px}
-.card{background:#121a36;border:1px solid #26325e;border-radius:14px;padding:16px;margin:12px 0}
-.card h3{margin:0 0 8px;font-size:15px}.tag{font-size:11px;letter-spacing:1px;color:#7ea2ff;font-weight:700}
-.ans{color:#7ee2a8}.a{border-top:1px solid #26325e;margin-top:12px;padding-top:12px}
-p{line-height:1.75;font-size:14px;margin:8px 0;text-align:justify;overflow-wrap:break-word;width:100%}
-.back{background:#151e3d;border:1px solid #33427a;color:#fff;padding:9px 14px;border-radius:10px;cursor:pointer;font-size:13px;margin:14px 0 4px}
-.chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
-.chip{padding:8px 16px;border-radius:20px;border:1px solid #33427a;background:#151e3d;color:#cdd8f5;cursor:pointer;font-size:13px;font-weight:600}
-.chip.on{background:#6d5cff;border-color:#6d5cff;color:#fff}
-.src{font-size:11px;background:#26325e;color:#b9c6ff;border-radius:12px;padding:2px 9px;margin-left:8px;font-weight:700}
-.empty{color:#8fa1cf;padding:24px 0;font-size:14px}
-</style></head><body><div class="wrap">
-<h1>Questions</h1><div class="sub" id="crumb">Subject select karo</div>
-<div id="status" class="sub" style="margin-top:10px">Load ho raha hai...</div>
-<div id="out"></div></div>
+<title>CA Prep Suite — Chapter-wise Q&A</title>
+<style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0b1020;color:#e8ecf8;padding:20px}.wrap{max-width:1000px;margin:auto}h1{font-size:22px}.sub{color:#9fb0d8;font-size:13px}.card{background:#121a36;border:1px solid #26325e;border-radius:14px;padding:16px;margin:12px 0}.card h3{margin:0 0 8px;font-size:15px}.tag{font-size:11px;letter-spacing:1px;color:#7ea2ff;font-weight:700}.ans{color:#7ee2a8}.a{border-top:1px solid #26325e;margin-top:12px;padding-top:12px}p{line-height:1.75;font-size:14px;margin:8px 0;white-space:pre-wrap}h2{margin:26px 0 6px;font-size:18px}select{padding:10px 12px;border-radius:10px;border:1px solid #33427a;background:#151e3d;color:#fff}</style></head>
+<body><div class="wrap"><h1>Chapter-wise Questions & Answers</h1><p class="sub">ICAI Suggested Answers — chapter ke hisaab se</p>
+<select id="subject"><option>Law</option><option>Advanced Accounting</option><option>Taxation</option><option>Costing</option><option>Auditing</option></select>
+<div id="status" class="sub" style="margin:12px 0">Load ho raha hai...</div><div id="out"></div></div>
 <script>
-const SB_URL='https://xrkzpwxioutcsablevrw.supabase.co';
-const SB_KEY='sb_publishable_2HBUM7YENPaetD5iOgcvXQ_fxJOKoYn';
-const SUBJECTS=[
- {db:'Advanced Accounting',name:'Advanced Accounting',chapters:["Introduction to Accounting Standards","Framework for Preparation and Presentation of Financial Statements","Applicability of Accounting Standards","Presentation and Disclosures based Accounting Standards","Assets based Accounting Standards","Liabilities based Accounting Standards","Accounting Standards on Items Impacting Financial Statements","Buy-Back of Securities","Amalgamation","Internal Reconstruction","Liquidation","Financial Statements of Banking Companies","NBFCs","Consolidated Financial Statements","Accounting and Technology"]},
- {db:'Law',name:'Corporate and Other Laws',chapters:["Preliminary","Incorporation of Company and Matters Incidental Thereto","Prospectus and Allotment of Securities","Share Capital and Debentures","Acceptance of Deposits by Companies","Registration of Charges","Management & Administration","Declaration and Payment of Dividend","Accounts of Companies","Audit and Auditors","Companies Incorporated Outside India","The Limited Liability Partnership Act, 2008","The General Clauses Act, 1897","Interpretation of Statutes","The Foreign Exchange Management Act, 1999"]},
- {db:'Taxation',name:'Taxation',chapters:["Income Tax: Basic Concepts","Residence and Scope of Total Income","Heads of Income","Income of Other Persons Included in Assessee's Total Income","Aggregation of Income, Set-off and Carry Forward of Losses","Deductions from Gross Total Income","Advance Tax, TDS and TCS","Filing of Return and Self Assessment","GST in India: An Introduction","Supply under GST","Charge of GST","Exemptions from GST","Time and Value of Supply","Input Tax Credit","Registration","Tax Invoice, Credit and Debit Notes","E-way Bill","Payment of Tax","Returns","Refunds"]},
- {db:'Costing',name:'Cost and Management Accounting',chapters:["Introduction to Cost and Management Accounting","Material Cost","Employee Cost and Direct Expenses","Overheads: Absorption Costing","Activity Based Costing","Cost Sheet","Cost Accounting Systems","Unit and Batch Costing","Job Costing","Process and Operation Costing","Joint Products and By-Products","Service Costing","Standard Costing","Marginal Costing","Budgets and Budgetary Control"]},
- {db:'Auditing',name:'Auditing and Ethics',chapters:["Nature, Objective and Scope of Audit","Audit Strategy, Planning and Programme","Risk Assessment and Internal Control","Special Aspects of Auditing in an Automated Environment","Audit of Items of Financial Statements","Audit Documentation","Completion and Review","Audit Report","Special Features of Audit of Different Types of Entities","Audit of Banks","Ethics and Terms of Audit Engagements"]},
- {db:'FM-SM',name:'Financial Management and Strategic Management',chapters:["Scope and Objectives of Financial Management","Types of Financing","Financial Analysis and Planning: Ratio Analysis","Cost of Capital","Financing Decisions: Capital Structure","Financing Decisions: Leverages","Investment Decisions","Dividend Decisions","Management of Working Capital","Introduction to Strategic Management","Strategic Analysis: External Environment","Strategic Analysis: Internal Environment","Strategic Choices","Strategic Implementation and Evaluation"]}
-];
-const FILTERS=['All','RTP','MTP','PYQ','Study Material'];
-let ROWS=[],curSubject=null,curChapter=null,curFilter='All',curAttempt='All',curMarks='All',curSort='new';
+const SB_URL='https://oobruoxytgyibwmjrexy.supabase.co';
+const SB_KEY='sb_publishable_N0_3wzrdZvSJOE8EEAi7LA_HrTlgBse';
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const cleanText=s=>{let t=String(s||'').trim();try{const j=JSON.parse(t);if(Array.isArray(j))t=j.join('\n');}catch(e){}
- return t.replace(/\*\*/g,'').replace(/^\[\s*"/,'').replace(/"\s*\]$/,'').replace(/"\s*,\s*"/g,'\n').replace(/\\n/g,'\n').replace(/\\"/g,'"');};
-const paras=s=>{const lines=cleanText(s).split(/\n+/).map(x=>x.trim()).filter(x=>x&&!/^[Il|]$/.test(x));
- const starter=/^(As per |In the situation|Therefore,|Hence,|So, |Original |Contracted |Actual |Premature |Reduction of|\d\.\s|\([a-z]\)\s|\(\d+\)\s|•)/;
- const ps=[];let cur='';for(const l of lines){if(cur&&(starter.test(l)||l.includes('|'))){ps.push(cur);cur=l;}else cur=cur?cur+' '+l:l;}
- if(cur)ps.push(cur);return ps.map(x=>{
-  if(x.includes('|')){const cells=x.split('|').map(c=>c.trim());
-   const cols=cells.length===3?'44px 1fr 2fr':'repeat('+cells.length+',1fr)';
-   return '<div style="display:grid;grid-template-columns:'+cols+';gap:10px;border:1px solid #26315e;padding:8px 10px;margin:6px 0;border-radius:8px">'+cells.map(c=>'<div>'+esc(c.replace(/\s+/g,' '))+'</div>').join('')+'</div>';}
-  return '<p>'+esc(x.replace(/\s+/g,' '))+'</p>';}).join('');};
-function srcOf(i){const v=String(i.source_type||i.source||i.type||'').toUpperCase();
- if(v.includes('RTP'))return'RTP';if(v.includes('MTP'))return'MTP';if(v.includes('PYQ'))return'PYQ';
- if(v.includes('STUDY')||v.includes('SM')||v.includes('MODULE'))return'Study Material';return'';}
-
-const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
-function subjMatch(row,sub){const v=norm(row.subject);
- if(sub.db==='Law')return v.includes('law');
- if(sub.db==='Costing')return v.includes('cost');
- if(sub.db==='Auditing')return v.includes('audit');
- if(sub.db==='Taxation')return v.includes('tax');
- if(sub.db==='FM-SM')return v.includes('financial')||v.includes('strategic')||v==='fm sm'||v==='fm'||v==='sm';
- if(sub.db==='Advanced Accounting')return v.includes('account');
- return v===norm(sub.db);}
-const chapMatch=(row,ch)=>norm(row.chapter)===norm(ch);
-const marksOf=i=>i.marks||((String(i.question||'')+' '+String(i.answer||'')).match(/\((\d+)\s*Marks?\)/i)||[])[1]||'';
-const attemptTime=a=>{const m=String(a||'').match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s*(\d{4})/i);
- if(m)return new Date(+m[2],'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(m[1].toLowerCase().slice(0,3))).getTime();
- const y=String(a||'').match(/(\d{4})/);return y?new Date(+y[1],0).getTime():0;};
-function toggleQ(card){const d=card.querySelector('.fullq');d.style.display=d.style.display==='none'?'block':'none';}
-function toggleAns(btn){const d=btn.nextElementSibling;const open=d.style.display!=='none';
- d.style.display=open?'none':'block';btn.textContent=open?'View Answer':'Hide Answer';}
-const out=document.getElementById('out'),crumb=document.getElementById('crumb'),status=document.getElementById('status');
-function showSubjects(){curSubject=null;curChapter=null;crumb.textContent='Subject select karo';
- out.innerHTML='<div class="grid">'+SUBJECTS.map((s,idx)=>{
-  const n=ROWS.filter(r=>subjMatch(r,s)).length;
-  return `<div class="scard" onclick="showChapters(${idx})"><h3>${esc(s.name)}</h3><div class="count">${n} questions</div><div class="sub">${s.chapters.length} chapters</div></div>`;}).join('')+'</div>';}
-function showChapters(idx){curSubject=SUBJECTS[idx];curChapter=null;crumb.textContent=curSubject.name+' › Chapter select karo';
- out.innerHTML='<button class="back" onclick="showSubjects()">← Subjects</button><div class="grid">'+
- [...curSubject.chapters,...new Set(ROWS.filter(r=>subjMatch(r,curSubject)&&!curSubject.chapters.some(c=>chapMatch(r,c))).map(r=>r.chapter).filter(Boolean))].map((ch,i)=>{const n=ROWS.filter(r=>subjMatch(r,curSubject)&&chapMatch(r,ch)).length;
-  return `<div class="scard" onclick="showQuestions(${i})"><span class="num">${i+1}</span><h3>${esc(ch)}</h3><div class="count">${n} questions</div></div>`;}).join('')+'</div>';}
-function showQuestions(i){curAttempt='All';curMarks='All',curSort='new';curChapter=[...curSubject.chapters,...new Set(ROWS.filter(r=>subjMatch(r,curSubject)&&!curSubject.chapters.some(c=>chapMatch(r,c))).map(r=>r.chapter).filter(Boolean))][i];curFilter='All';renderQuestions();}
-function setFilter(f){curFilter=f;renderQuestions();}
-function setAttempt(a){curAttempt=a;renderQuestions();}
-function setMarks(m){curMarks=m;renderQuestions();}
-function setSort(v){curSort=v;renderQuestions();}
-function renderQuestions(){crumb.textContent=curSubject.name+' › '+curChapter;
- let all=ROWS.filter(r=>subjMatch(r,curSubject)&&chapMatch(r,curChapter));
- const attempts=[...new Set(all.map(r=>r.attempt).filter(Boolean))];
- const marksList=[...new Set(all.map(r=>marksOf(r)).filter(Boolean))].sort((a,b)=>a-b);
- let items=all;
- if(curFilter!=='All')items=items.filter(r=>srcOf(r)===curFilter);
- if(curAttempt!=='All')items=items.filter(r=>r.attempt===curAttempt);
- if(curMarks!=='All')items=items.filter(r=>String(marksOf(r))===String(curMarks));
- items.sort((a,b)=>{const d=attemptTime(b.attempt)-attemptTime(a.attempt)||(b.id||0)-(a.id||0);return curSort==='new'?d:-d;});
- out.innerHTML='<button class="back" onclick="showChapters('+SUBJECTS.indexOf(curSubject)+')">← Chapters</button>'+
- '<div class="chips">'+FILTERS.map(f=>`<button class="chip${f===curFilter?' on':''}" onclick="setFilter('${f}')">${f}</button>`).join('')+'</div>'+
- (attempts.length?'<div class="chips"><span class="sub" style="align-self:center">Attempt:</span>'+['All',...attempts].map(a=>`<button class="chip${a===curAttempt?' on':''}" onclick="setAttempt('${a.replace(/'/g,"")}')">${a}</button>`).join('')+'</div>':'')+
- (marksList.length?'<div class="chips"><span class="sub" style="align-self:center">Marks:</span>'+['All',...marksList].map(m=>`<button class="chip${String(m)===String(curMarks)?' on':''}" onclick="setMarks('${m}')">${m==='All'?'All':m+' Marks'}</button>`).join('')+'</div>':'')+
- '<div class="chips"><span class="sub" style="align-self:center">Sort by:</span>'+
- `<button class="chip${curSort==='new'?' on':''}" onclick="setSort('new')">Newest First</button>`+
- `<button class="chip${curSort==='old'?' on':''}" onclick="setSort('old')">Oldest First</button></div>`+
- (items.length?items.map(i=>{const preview=cleanText(i.question).replace(/\s+/g,' ').slice(0,180);
- return `<div class="card" style="cursor:pointer" onclick="toggleQ(this)"><h3>${i.attempt?'<span class="src" style="background:#6d5cff;color:#fff;margin:0 8px 0 0">'+esc(i.attempt)+'</span>':''}Question ${i.question_no} (${i.sub==='a_or'?'OR a':esc(i.sub)})${srcOf(i)?'<span class="src">'+srcOf(i)+'</span>':''}${marksOf(i)?'<span class="src">'+marksOf(i)+' Marks</span>':''}</h3><p>${esc(preview)}${preview.length>=180?'...':''}</p><div class="fullq" style="display:none"><div class="tag" style="margin-top:14px">QUESTION</div>${paras(i.question)}<button class="chip" style="background:#6d5cff;border-color:#6d5cff;color:#fff;margin-top:10px" onclick="event.stopPropagation();toggleAns(this)">View Answer</button><div style="display:none"><div class="a"><div class="tag ans">ANSWER</div>${paras(i.answer)}</div></div></div></div>`;}).join(''):'<div class="empty">Is chapter me '+(curFilter==='All'?'abhi koi question save nahi hai.':curFilter+' ke questions abhi save nahi hain.')+'</div>');}
-async function load(){try{
- const r=await fetch(SB_URL+'/rest/v1/qa_items?select=*&order=subject,chapter,question_no,sub',{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}});
- if(!r.ok)throw new Error((await r.text()).slice(0,200));
- ROWS=await r.json();status.textContent=ROWS.length+' questions total';showSubjects();
-}catch(e){status.textContent='Questions load nahi hue (internet/preview issue). Website pe kholo.';showSubjects();}}
-load();
+async function load(){
+ const subject=document.getElementById('subject').value;
+ const st=document.getElementById('status');st.textContent='Load ho raha hai...';
+ try{
+  const r=await fetch(SB_URL+'/rest/v1/qa_items?subject=eq.'+encodeURIComponent(subject)+'&order=chapter,question_no,sub&select=*',{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}});
+  if(!r.ok)throw new Error((await r.text()).slice(0,200));
+  const rows=await r.json();
+  if(!rows.length){st.textContent='Abhi is subject me koi question save nahi hai.';document.getElementById('out').innerHTML='';return;}
+  st.textContent=rows.length+' questions';
+  const groups={};rows.forEach(i=>{(groups[i.chapter]=groups[i.chapter]||[]).push(i)});
+  document.getElementById('out').innerHTML=Object.entries(groups).map(([ch,items])=>'<h2>'+esc(ch)+' <span class="sub">('+items.length+')</span></h2>'+items.map(i=>'<div class="card"><h3>Question '+i.question_no+' ('+(i.sub==='a_or'?'OR a':esc(i.sub))+')</h3><div class="tag">QUESTION</div>'+String(i.question||'').split(/\n+/).map(p=>'<p>'+esc(p)+'</p>').join('')+'<div class="a"><div class="tag ans">ANSWER</div>'+String(i.answer||'').split(/\n+/).map(p=>'<p>'+esc(p)+'</p>').join('')+'</div></div>').join('')).join('');
+ }catch(e){st.textContent='Load nahi hua: '+e.message}
+}
+document.getElementById('subject').addEventListener('change',load);load();
 </script></body></html>
