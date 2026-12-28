@@ -289,7 +289,7 @@ $('save').onclick=async()=>{
  $('save').disabled=true;$('status').textContent='⏳ Save ho raha hai...';
  try{
   if($('replace').checked){
-   const att=$('attempt').value.trim();const d=await fetch(`${SB_URL}/rest/v1/qa_items?subject=eq.${encodeURIComponent(subject)}&source_type=eq.${encodeURIComponent(source)}&published=eq.false${att?'&attempt=eq.'+encodeURIComponent(att):''}`,{method:'DELETE',headers});
+   const att=$('attempt').value.trim();const attemptFilter=att?'&attempt=eq.'+encodeURIComponent(att):'&attempt=is.null';const d=await fetch(`${SB_URL}/rest/v1/qa_items?subject=eq.${encodeURIComponent(subject)}&source_type=eq.${encodeURIComponent(source)}&published=eq.false${attemptFilter}`,{method:'DELETE',headers});
    if(!d.ok)throw new Error((await d.text()).slice(0,250));
   }
   const attempt=$('attempt').value.trim();
