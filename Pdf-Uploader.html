@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Table Fix v3 - CA Prep Suite — PDF Uploader</title>
+<title>Table Fix v4 - CA Prep Suite — PDF Uploader</title>
 <style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0b1020;color:#e8ecf8;padding:20px}
 .wrap{max-width:1000px;margin:auto}h1{font-size:22px}.sub{color:#9fb0d8;font-size:13px}
 #drop{border:2px dashed #33427a;border-radius:16px;padding:40px 20px;text-align:center;background:#121a36;cursor:pointer;margin:18px 0}
@@ -15,7 +15,7 @@ h3{margin:0 0 10px}.tag{font-size:11px;letter-spacing:1.5px;color:#9fb0d8;font-w
 .chip{display:inline-block;background:#26315e;border-radius:20px;padding:3px 10px;font-size:12px;margin-left:8px}
 textarea{width:100%;min-height:90px;padding:12px;border-radius:10px;border:1px solid #33427a;background:#151e3d;color:#fff;font-size:14px}
 </style></head><body><div class="wrap">
-<h1>PDF Upload — Questions Separate + Manual Chapter</h1><p class="sub">✅ Table Fix v3</p>
+<h1>PDF Upload — Questions Separate + Manual Chapter</h1><p class="sub">✅ Table Fix v4</p>
 <div class="sub">PDF daalo, question/answer alag hoga, chapter tum manually doge, source select karke Save karoge to sab users ko dikhega.</div>
 <div class="row">
 <label>Subject</label><select id="subject"></select>
@@ -122,7 +122,7 @@ function clean(lines){const out=[];
   if(/^(CORPORATE AND OTHER LAWS|ADVANCED ACCOUNTING|TAXATION|COST AND MANAGEMENT ACCOUNTING|AUDITING AND ETHICS|FINANCIAL MANAGEMENT AND STRATEGIC MANAGEMENT|FM & SM)$/.test(l.trim()))continue;
   if(/^\d{1,3}$/.test(l.trim()))continue;
   if(/^\[PDF page/.test(l))continue;
-  let ll=l.replace(/\u0002/g,'-');
+  let ll=l.replace(/\u0002/g,'-').replace(/\(\s*([a-e])\s*\)/g,'($1)');
   ll=ll.replace(/^(S\. No\.)\s+(Particulars.*?)\s+(Legal Provision)$/,'$1 | $2 | $3');
   out.push(ll);}
  return out;}
@@ -130,7 +130,7 @@ function splitSubs(lines){const parts={};let cur=null;
  const order=s=>'abcde'.indexOf(s);
  for(const l of lines){
   if(l==='OR'){cur='a_or';parts[cur]=parts[cur]||[];parts[cur].push(l);continue;}
-  const m=l.match(/^\(([a-e])\)\s/);
+  const m=l.match(/^\(\s*([a-e])\s*\)\s/);
   if(m&&(!cur||order(m[1])>order(cur==='a_or'?'a':cur)||/Alternate/.test(l))){
    cur=/Alternate/.test(l)?'a_or':m[1];parts[cur]=parts[cur]||[];}
   if(cur)parts[cur].push(l);
