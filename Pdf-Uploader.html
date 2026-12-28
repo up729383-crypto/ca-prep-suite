@@ -156,7 +156,7 @@ $('uploadPyqFolder').onclick=async()=>{
    if(parts.length<3){failed.push(f.name+' (Attempt/Subject folder nahi mila)');continue;}
    const subjectFolder=parts[parts.length-2].trim();
    const attemptFolder=parts[parts.length-3].trim();
-   const subjectObj=SUBJECTS.find(s=>s.db.toLowerCase()===subjectFolder.toLowerCase()||s.name.toLowerCase()===subjectFolder.toLowerCase());
+   const subjectAliases={'audit':'Auditing','accounts':'Advanced Accounting','accounting':'Advanced Accounting','corporate law':'Law','corporate and other laws':'Law','cost and management accounting':'Costing','fm & sm':'FM-SM','financial management and strategic management':'FM-SM'};\n   const normalizedSubject=subjectAliases[subjectFolder.toLowerCase()]||subjectFolder;\n   const subjectObj=SUBJECTS.find(s=>s.db.toLowerCase()===normalizedSubject.toLowerCase()||s.name.toLowerCase()===normalizedSubject.toLowerCase());
    if(!subjectObj){failed.push(f.name+' (unknown subject folder: '+subjectFolder+')');continue;}
    const safeFile=f.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(-120)||'document.pdf';
    const objectName=encodeURIComponent(subjectObj.db)+'--PYQ--'+encodeURIComponent(attemptFolder)+'--'+Date.now()+'-'+uploaded+'--'+safeFile;
