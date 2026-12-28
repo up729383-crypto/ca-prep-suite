@@ -8,6 +8,22 @@
 const SB_URL='https://xrkzpwxioutcsablevrw.supabase.co';
 const SB_KEY='sb_publishable_2HBUM7YENPaetD5iOgcvXQ_fxJOKoYn';
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+const cleanText=s=>{
+ let t=String(s||'').trim();
+ try{const j=JSON.parse(t);if(Array.isArray(j))t=j.join('\n');}catch(e){}
+ t=t.replace(/\*\*/g,'')
+    .replace(/^\[\s*"/,'').replace(/"\s*\]$/,'')
+    .replace(/"\s*,\s*"/g,'\n')
+    .replace(/\\n/g,'\n').replace(/\\"/g,'"');
+ // paragraph breaks jahan saved data me kho gaye the
+ t=t.replace(/([.:;])\s+(As per |In the situation |Therefore,|Hence,|Premature Repayment|Reduction of rate|Original deposit|Actual period|Contracted rate)/g,'$1\n$2')
+    .replace(/\s+(\([a-z]\)\s+Where the deposit)/g,'\n$1')
+    .replace(/\s+(\d\.\s+(?:1 or less|For \d|If the))/g,'\n$1');
+ return t;
+};
+const paras=s=>cleanText(s).split(/\n+/).map(x=>x.trim()).filter(Boolean).map(p=>'<p>'+esc(p)+'</p>').join('');
+
 async function load(){
  const subject=document.getElementById('subject').value;
  const st=document.getElementById('status');st.textContent='Load ho raha hai...';
@@ -18,7 +34,7 @@ async function load(){
   if(!rows.length){st.textContent='Abhi is subject me koi question save nahi hai.';document.getElementById('out').innerHTML='';return;}
   st.textContent=rows.length+' questions';
   const groups={};rows.forEach(i=>{(groups[i.chapter]=groups[i.chapter]||[]).push(i)});
-  document.getElementById('out').innerHTML=Object.entries(groups).map(([ch,items])=>'<h2>'+esc(ch)+' <span class="sub">('+items.length+')</span></h2>'+items.map(i=>'<div class="card"><h3>Question '+i.question_no+' ('+(i.sub==='a_or'?'OR a':esc(i.sub))+')</h3><div class="tag">QUESTION</div>'+String(i.question||'').split(/\n+/).map(p=>'<p>'+esc(p)+'</p>').join('')+'<div class="a"><div class="tag ans">ANSWER</div>'+String(i.answer||'').split(/\n+/).map(p=>'<p>'+esc(p)+'</p>').join('')+'</div></div>').join('')).join('');
+  document.getElementById('out').innerHTML=Object.entries(groups).map(([ch,items])=>'<h2>'+esc(ch)+' <span class="sub">('+items.length+')</span></h2>'+items.map(i=>'<div class="card"><h3>Question '+i.question_no+' ('+(i.sub==='a_or'?'OR a':esc(i.sub))+')</h3><div class="tag">QUESTION</div>'+paras(i.question)+'<div class="a"><div class="tag ans">ANSWER</div>'+paras(i.answer)+'</div></div>').join('')).join('');
  }catch(e){st.textContent='Load nahi hua: '+e.message}
 }
 document.getElementById('subject').addEventListener('change',load);load();
