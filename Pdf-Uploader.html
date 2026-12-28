@@ -171,12 +171,23 @@ function splitSubs(lines){
  for(let i=0;i<lines.length;i++){if(subRe.test(lines[i])){first=i;break;}}
  const preamble=first>0?lines.slice(0,first):[];
  if(first<0){const body=lines.filter(x=>x.trim());if(body.length)parts.main=body;return parts;}
+ let lastSub=null,pendingOr=false;
  for(const l of lines.slice(first)){
-  // OR is an alternative within the current sub-question, not a new question key.
-  // Keep it in the current part so the following (b)/(c) label starts its own group.
+  if(/^\s*OR\s*$/i.test(l)){
+   if(lastSub){
+    cur=lastSub+'_or';
+    parts[cur]=parts[cur]||[];
+    parts[cur].push(l);
+   }
+   pendingOr=true;
+   continue;
+  }
   const m=l.match(subRe);
   if(m){
-   cur=m[1];
+   const label=m[1];
+   cur=(pendingOr&&label===lastSub)?label+'_or':label;
+   pendingOr=false;
+   lastSub=label;
    parts[cur]=parts[cur]||[];
    parts[cur].push(l);
    continue;
@@ -209,7 +220,7 @@ function splitQA(lines){
    PARSE_WARNINGS.push('Question/Answer sequence mismatch near '+(Q.no?'Q'+Q.no:'unknown block')+'; review required.');continue;
   }
   const qp=splitSubs(Q.lines),ap=splitSubs(A.lines);
-  const keys=['a','b','c','d','e','a_or','main'];
+  const keys=['a','b','c','d','e','a_or','b_or','c_or','d_or','e_or','main'];
   let matched=0;
   keys.forEach(k=>{
    if(qp[k]&&ap[k]){
@@ -237,7 +248,7 @@ function paras(t){return String(t||'').split(/\n+/).filter(Boolean).map(p=>`<p>$
 function render(){
  $('save').disabled=!RESULT.length;$('download').disabled=!RESULT.length;
  const chapters=curSub().chapters;
- $('out').innerHTML=RESULT.map((i,idx)=>`<div class="card"><h3>Question ${i.question_no} (${i.sub==='a_or'?'OR a':i.sub})<span class="chip">${esc($('source').value)}</span></h3>
+ $('out').innerHTML=RESULT.map((i,idx)=>`<div class="card"><h3>Question ${i.question_no} (${i.sub.endsWith('_or')?'OR '+i.sub[0]:i.sub})<span class="chip">${esc($('source').value)}</span></h3>
  <div class="row"><label>Chapter</label><select onchange="setChapter(${idx},this.value)">
  <option value="">— chapter select karo —</option>
  ${chapters.map((c,ci)=>`<option value="${esc(c)}" ${i.chapter===c?'selected':''}>${ci+1}. ${esc(c)}</option>`).join('')}
@@ -250,11 +261,12 @@ $('source').onchange=render;
 function applyManual(){
  const chapters=curSub().chapters;let done=[],fail=[];
  let raw=$('manual').value.replace(/\(part\s*[ivx\d]+\)/gi,' ');
- const re=/(?:q\s*)?(\d+)\s*\(?\s*(or|[a-e])\s*\)?\s*(or)?\s*[-:=]?\s*(?:chapter\s*)?(\d{1,2})/gi;
+ const re=/(?:q\s*)?(\d+)\s*\(?\s*(a_or|b_or|c_or|d_or|e_or|or|[a-e])\s*\)?\s*(or)?\s*[-:=]?\s*(?:chapter\s*)?(\d{1,2})/gi;
  let m,found=false;
  while((m=re.exec(raw))!==null){found=true;
-  const isOr=m[2].toLowerCase()==='or'||!!m[3];
-  const sub=isOr?'a_or':m[2].toLowerCase();
+  const token=m[2].toLowerCase();
+  const isOr=token.endsWith('_or')||token==='or'||!!m[3];
+  const sub=token==='or'?'a_or':token;
   const ch=chapters[+m[4]-1];
   const item=RESULT.find(i=>i.question_no===+m[1]&&i.sub===sub);
   if(!ch||!item){fail.push(m[0].trim());continue;}
