@@ -3,6 +3,16 @@
 -- Admin authorization uses the trusted JWT app_metadata claim: role = 'admin'.
 alter table public.qa_items enable row level security;
 
+-- Remove legacy permissive policies identified in the existing project.
+drop policy if exists "login wala save kar sakta hai" on public.qa_items;
+drop policy if exists "login wala update kar sakta hai" on public.qa_items;
+drop policy if exists "public delete" on public.qa_items;
+drop policy if exists "public update" on public.qa_items;
+drop policy if exists "sab dekh sakte hain" on public.qa_items;
+drop policy if exists "temp public delete" on public.qa_items;
+drop policy if exists "temp public insert" on public.qa_items;
+drop policy if exists "temp public update" on public.qa_items;
+
 drop policy if exists "qa_items_read_published_or_admin" on public.qa_items;
 create policy "qa_items_read_published_or_admin"
 on public.qa_items
