@@ -59,7 +59,9 @@ function subjMatch(row,sub){const v=norm(row.subject);
  if(sub.db==='FM-SM')return v.includes('financial')||v.includes('strategic')||v==='fm sm'||v==='fm'||v==='sm';
  if(sub.db==='Advanced Accounting')return v.includes('account');
  return v===norm(sub.db);}
-const chapMatch=(row,ch)=>norm(row.chapter)===norm(ch);
+const rowChapters=row=>Array.isArray(row.chapters)?row.chapters.filter(Boolean):[];
+const chapMatch=(row,ch)=>norm(row.chapter)===norm(ch)||rowChapters(row).some(c=>norm(c)===norm(ch));
+function chaptersFor(s){return [...new Set([...s.chapters,...ROWS.filter(r=>subjMatch(r,s)).flatMap(r=>[r.chapter,...rowChapters(r)])].filter(Boolean))];}
 const marksOf=i=>i.marks||((String(i.question||'')+' '+String(i.answer||'')).match(/\((\d+)\s*Marks?\)/i)||[])[1]||'';
 const attemptTime=a=>{const m=String(a||'').match(/(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\s*(\d{4})/i);
  if(m)return new Date(+m[2],'jan feb mar apr may jun jul aug sep oct nov dec'.split(' ').indexOf(m[1].toLowerCase().slice(0,3))).getTime();
@@ -74,9 +76,9 @@ function showSubjects(){curSubject=null;curChapter=null;crumb.textContent='Subje
   return `<div class="scard" onclick="showChapters(${idx})"><h3>${esc(s.name)}</h3><div class="count">${n} questions</div><div class="sub">${s.chapters.length} chapters</div></div>`;}).join('')+'</div>';}
 function showChapters(idx){curSubject=SUBJECTS[idx];curChapter=null;crumb.textContent=curSubject.name+' › Chapter select karo';
  out.innerHTML='<button class="back" onclick="showSubjects()">← Subjects</button><div class="grid">'+
- [...curSubject.chapters,...new Set(ROWS.filter(r=>subjMatch(r,curSubject)&&!curSubject.chapters.some(c=>chapMatch(r,c))).map(r=>r.chapter).filter(Boolean))].map((ch,i)=>{const n=ROWS.filter(r=>subjMatch(r,curSubject)&&chapMatch(r,ch)).length;
+ chaptersFor(curSubject).map((ch,i)=>{const n=ROWS.filter(r=>subjMatch(r,curSubject)&&chapMatch(r,ch)).length;
   return `<div class="scard" onclick="showQuestions(${i})"><span class="num">${i+1}</span><h3>${esc(ch)}</h3><div class="count">${n} questions</div></div>`;}).join('')+'</div>';}
-function showQuestions(i){curAttempt='All';curMarks='All',curSort='new';curChapter=[...curSubject.chapters,...new Set(ROWS.filter(r=>subjMatch(r,curSubject)&&!curSubject.chapters.some(c=>chapMatch(r,c))).map(r=>r.chapter).filter(Boolean))][i];curFilter='All';renderQuestions();}
+function showQuestions(i){curAttempt='All';curMarks='All',curSort='new';curChapter=chaptersFor(curSubject)[i];curFilter='All';renderQuestions();}
 function setFilter(f){curFilter=f;renderQuestions();}
 function setAttempt(a){curAttempt=a;renderQuestions();}
 function setMarks(m){curMarks=m;renderQuestions();}
