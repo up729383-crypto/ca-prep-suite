@@ -33,15 +33,6 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:10px;border:1px s
 </div>
 <div id="drop">📄 PDF yahan drag karo ya click karke select karo<input type="file" id="file" accept="application/pdf" multiple hidden></div>
 <div id="status"></div>
-<div class="card" id="aiMappingCard">
- <div class="tag">AI CHAPTER MAPPING — AUTOMATIC + REVIEW</div>
- <p class="sub">PDF extract hone ke baad Automatic AI Mapping dabao. AI syllabus ke exact chapter names suggest karega. Manual mappings protected rahengi; save karne se pehle preview verify karo.</p>
- <div class="row"><button id="autoAI" type="button">✨ Automatic AI Mapping</button><span id="autoAIStatus" class="sub">Setup required: Gemini API key + Supabase Edge Function.</span></div>
- <div class="row"><button id="makeAIPrompt" type="button">Manual AI Prompt Copy Karo</button><button id="downloadAIPrompt" type="button" style="background:#33427a">Prompt Download</button></div>
- <textarea id="aiMapping" placeholder='AI ka JSON response yahan paste karo: {"mappings":[{"ref":"1a","primaryChapter":"Exact chapter name","chapters":["Exact chapter name"]}]}'></textarea>
- <div class="row"><button id="applyAI" type="button">② AI Suggestions Preview</button><button id="clearAI" type="button" style="background:#33427a">Clear Suggestions</button><span id="aiMsg" class="sub"></span></div>
- <div id="aiPreview" class="sub"></div>
-</div>
 <div class="card"><div class="tag">MANUAL CHAPTER LIST — likh ke Enter dabao</div>
 <p class="sub">Format: <b>1a 5</b> matlab Question 1(a) → Chapter 5. Ek saath: <b>1a 5, 1b 5, 2a 13</b> ya har line me ek. OR wala: <b>6or 10</b></p>
 <textarea id="manual" placeholder="1a 5, 1b 5, 2a 13"></textarea>
@@ -234,7 +225,7 @@ function splitQA(lines){
   let matched=0;
   keys.forEach(k=>{
    if(qp[k]&&ap[k]){
-    items.push({question_no:Q.no,sub:k,question:qp[k].join('\n'),answer:ap[k].join('\n'),chapter:'',chapters:[],primaryChapter:'',chapterSource:'none'});matched++;
+    items.push({question_no:Q.no,sub:k,question:qp[k].join('\n'),answer:ap[k].join('\n'),chapter:'',chapters:[],primaryChapter:''});matched++;
    }else if(qp[k]||ap[k]){
     PARSE_WARNINGS.push('Q'+Q.no+' ('+k+'): question ya answer ka matching part nahi mila; auto-pair nahi kiya.');
    }
@@ -294,7 +285,7 @@ function applyManual(){
    fail.push(entry+(matches.length>1?' (OR part ambiguous; 6c OR 3 format use karein)':' (question/part nahi mila)'));
    continue;
   }
-  matches[0].chapter=chapter;matches[0].primaryChapter=chapter;matches[0].chapters=[chapter];matches[0].chapterSource='manual';
+  matches[0].chapter=chapter;matches[0].primaryChapter=chapter;matches[0].chapters=[chapter];
   done.push('Q'+qNo+' ('+matches[0].sub+') → Chapter '+chapterNo);
  }
  if(!entries.length)fail.push('format samajh nahi aaya');
