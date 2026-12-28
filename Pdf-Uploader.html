@@ -332,9 +332,9 @@ async function runAutomaticAI(){
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.error||data.message||('Function error '+response.status));
    const rows=Array.isArray(data.mappings)?data.mappings:[];
-   const byRef=new Map(chunks[ci].map(x=>[x.ref.replace(/\\s/g,''),x]));
+   const byRef=new Map(chunks[ci].map(x=>[x.ref.replace(/\s/g,''),x]));
    for(const m of rows){
-    const target=byRef.get(String(m.ref||'').replace(/\\s/g,''));if(!target)continue;
+    const target=byRef.get(String(m.ref||'').replace(/\s/g,''));if(!target)continue;
     const item=RESULT[target.index];
     if(item.chapterSource==='manual')continue;
     const chapters=Array.isArray(m.chapters)?[...new Set(m.chapters.filter(c=>allowed.includes(c)))]:[];
