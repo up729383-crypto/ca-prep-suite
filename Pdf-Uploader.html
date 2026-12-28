@@ -31,6 +31,9 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:10px;border:1px s
 <div id="chapterList" class="sub" style="line-height:1.9"></div></div>
 <div class="row"><button id="save" disabled>💾 Save to Website (sab users ko dikhega)</button>
 <button id="download" disabled>Result Download (JSON)</button><span id="saveMsg" style="font-size:14px;color:#7ee2a8"></span></div>
+<div class="card" style="margin-top:18px"><div class="tag">🗂️ UPLOAD HISTORY — saved PDFs delete / edit karo</div>
+<div class="row"><button id="histBtn">History Load Karo</button><span id="histMsg" class="sub"></span></div>
+<div id="history"></div></div>
 <div id="out"></div></div>
 <script type="module">
 import * as pdfjs from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.min.mjs';
@@ -164,4 +167,65 @@ $('save').onclick=async()=>{
  }catch(e){const m='❌ Save nahi hua: '+e.message;$('status').textContent=m;$('saveMsg').textContent=m;$('saveMsg').style.color='#ff9c9c';}
  $('save').disabled=false;
 };
+
+const H={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
+let HIST=[];
+async function loadHistory(){
+ $('histMsg').textContent='⏳ Load ho raha hai...';
+ try{const r=await fetch(SB_URL+'/rest/v1/qa_items?select=id,subject,chapter,source_type,question_no,sub&order=subject,source_type,chapter',{headers:H});
+  if(!r.ok)throw new Error((await r.text()).slice(0,200));
+  HIST=await r.json();renderHistory();
+  $('histMsg').textContent=HIST.length+' questions saved hain';
+ }catch(e){$('histMsg').textContent='❌ '+e.message;}
+}
+function groups(){const g={};
+ HIST.forEach(i=>{const k=i.subject+'|'+(i.source_type||'Bina Source');(g[k]=g[k]||[]).push(i);});
+ return Object.entries(g);}
+function renderHistory(){
+ const sources=['RTP','MTP','PYQ','Study Material'];
+ $('history').innerHTML=groups().map(([k,items],gi)=>{
+  const [subject,source]=k.split('|');
+  const chs={};items.forEach(i=>{(chs[i.chapter]=(chs[i.chapter]||0)+1);});
+  const subObj=SUBJECTS.find(x=>x.db===subject);
+  return `<div class="card" style="background:#0f1730">
+   <h3>${esc(subject)} <span class="chip">${esc(source)}</span> <span class="sub">${items.length} questions</span></h3>
+   <div class="row"><label>Source badlo</label>
+    <select id="src-${gi}">${sources.map(x=>`<option ${x===source?'selected':''}>${x}</option>`).join('')}</select>
+    <button onclick="moveBatch(${gi})">Edit Source</button>
+    <button style="background:#c0392b" onclick="deleteBatch(${gi})">🗑️ Poori PDF Delete</button></div>
+   ${Object.entries(chs).map(([ch,n],ci)=>`<div class="row" style="justify-content:space-between;border-top:1px solid #26315e;padding-top:8px">
+     <span style="font-size:13px">${esc(ch)} <span class="sub">(${n})</span></span>
+     <span class="row" style="margin:0">
+      <select id="ch-${gi}-${ci}">${(subObj?subObj.chapters:[]).map(c=>`<option ${c===ch?'selected':''}>${esc(c)}</option>`).join('')}</select>
+      <button onclick="moveChapter(${gi},${ci})">Edit Chapter</button>
+      <button style="background:#c0392b" onclick="deleteChapter(${gi},${ci})">🗑️ Chapter Delete</button>
+     </span></div>`).join('')}
+  </div>`;}).join('')||'<p class="sub">Abhi kuch save nahi hai.</p>';
+}
+async function api(path,method,body){
+ const r=await fetch(SB_URL+'/rest/v1/qa_items?'+path,{method,headers:{...H,'Prefer':'return=minimal'},body:body?JSON.stringify(body):undefined});
+ if(!r.ok)throw new Error((await r.text()).slice(0,200));}
+const q=(subject,source)=>`subject=eq.${encodeURIComponent(subject)}&source_type=eq.${encodeURIComponent(source)}`;
+window.deleteBatch=async gi=>{const [subject,source]=groups()[gi][0].split('|');
+ if(!confirm(`${subject} ${source} ki poori PDF delete kar du?`))return;
+ try{await api(q(subject,source),'DELETE');$('histMsg').textContent='✅ Poori PDF delete ho gayi';loadHistory();}
+ catch(e){$('histMsg').textContent='❌ '+e.message;}};
+window.deleteChapter=async(gi,ci)=>{const [k,items]=groups()[gi];const [subject,source]=k.split('|');
+ const ch=Object.keys(items.reduce((a,i)=>(a[i.chapter]=1,a),{}))[ci];
+ if(!confirm(`"${ch}" chapter ke questions delete kar du?`))return;
+ try{await api(q(subject,source)+`&chapter=eq.${encodeURIComponent(ch)}`,'DELETE');
+  $('histMsg').textContent='✅ Chapter delete ho gaya';loadHistory();}
+ catch(e){$('histMsg').textContent='❌ '+e.message;}};
+window.moveBatch=async gi=>{const [subject,source]=groups()[gi][0].split('|');
+ const ns=$('src-'+gi).value;if(ns===source)return;
+ try{await api(q(subject,source),'PATCH',{source_type:ns});
+  $('histMsg').textContent=`✅ Source ${source} se ${ns} ho gaya`;loadHistory();}
+ catch(e){$('histMsg').textContent='❌ '+e.message;}};
+window.moveChapter=async(gi,ci)=>{const [k,items]=groups()[gi];const [subject,source]=k.split('|');
+ const ch=Object.keys(items.reduce((a,i)=>(a[i.chapter]=1,a),{}))[ci];
+ const nc=$('ch-'+gi+'-'+ci).value;if(nc===ch)return;
+ try{await api(q(subject,source)+`&chapter=eq.${encodeURIComponent(ch)}`,'PATCH',{chapter:nc});
+  $('histMsg').textContent='✅ Chapter badal gaya';loadHistory();}
+ catch(e){$('histMsg').textContent='❌ '+e.message;}};
+$('histBtn').onclick=loadHistory;
 </script></body></html>
