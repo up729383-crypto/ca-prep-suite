@@ -293,7 +293,8 @@ $('save').onclick=async()=>{
    if(!d.ok)throw new Error((await d.text()).slice(0,250));
   }
   const attempt=$('attempt').value.trim();
-  const rows=RESULT.map(i=>{const mm=(i.question+' '+i.answer).match(/\((\d+)\s*Marks?\)/i);return {subject,chapter:i.chapter,question_no:i.question_no,sub:i.sub,question:i.question,answer:i.answer,source_type:source,attempt:attempt||null,marks:mm?+mm[1]:null,published:false};});
+  const batchId=crypto.randomUUID();
+  const rows=RESULT.map(i=>{const mm=(i.question+' '+i.answer).match(/\((\d+)\s*Marks?\)/i);return {subject,chapter:i.chapter,question_no:i.question_no,sub:i.sub,question:i.question,answer:i.answer,source_type:source,attempt:attempt||null,batch_id:batchId,marks:mm?+mm[1]:null,published:false};});
   const r=await fetch(SB_URL+'/rest/v1/qa_items',{method:'POST',headers:{...headers,'Prefer':'return=minimal'},body:JSON.stringify(rows)});
   if(!r.ok)throw new Error((await r.text()).slice(0,250));
   const m=`✅ ${rows.length} questions save ho gaye (${subject} • ${source}).`;$('status').textContent=m;$('saveMsg').textContent=m;$('saveMsg').style.color='#7ee2a8';
@@ -305,20 +306,22 @@ let HIST=[];
 async function loadHistory(){
  if(!ACCESS_TOKEN){$('histMsg').textContent='Admin login required';return;}
  $('histMsg').textContent='⏳ Load ho raha hai...';
- try{const r=await fetch(SB_URL+'/rest/v1/qa_items?select=id,subject,chapter,source_type,attempt,marks,question_no,sub,published&order=subject,source_type,chapter',{headers:authHeaders()});
+ try{const r=await fetch(SB_URL+'/rest/v1/qa_items?select=id,subject,chapter,source_type,attempt,marks,question_no,sub,published,batch_id&order=subject,source_type,chapter',{headers:authHeaders()});
   if(!r.ok)throw new Error((await r.text()).slice(0,200));
   HIST=await r.json();renderHistory();
   $('histMsg').textContent=HIST.length+' questions saved hain';
  }catch(e){$('histMsg').textContent='❌ '+e.message;}
 }
-function groups(){const batches=[];
+function groups(){const batches=[],legacy=[];
  [...HIST].sort((a,b)=>(a.id||0)-(b.id||0)).forEach(i=>{
-  const k=i.subject+'|'+(i.source_type||'Bina Source')+'|'+(i.attempt||'');
+  const base=i.subject+'|'+(i.source_type||'Bina Source')+'|'+(i.attempt||'');
+  if(i.batch_id){const k=base+'|batch:'+i.batch_id;let b=batches.find(x=>x.k===k);if(!b){b={k,items:[]};batches.push(b);}b.items.push(i);return;}
   const sig=i.question_no+'-'+i.sub;
-  let b=batches.find(x=>x.k===k&&!x.sigs.has(sig));
-  if(!b){b={k,items:[],sigs:new Set()};batches.push(b);}
-  b.items.push(i);b.sigs.add(sig);});
- return batches.map(b=>[b.k,b.items]);}
+  let b=legacy.find(x=>x.k===base&&!x.sigs.has(sig));
+  if(!b){b={k:base+'|legacy:'+legacy.length,items:[],sigs:new Set()};legacy.push(b);}
+  b.items.push(i);b.sigs.add(sig);
+ });
+ return batches.concat(legacy).map(b=>[b.k,b.items]);}
 const idsQ=items=>'id=in.('+items.map(i=>i.id).join(',')+')';
 function renderHistory(){
  const sources=['RTP','MTP','PYQ','Study Material'];
