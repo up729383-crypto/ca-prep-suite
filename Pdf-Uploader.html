@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Table Fix v2 - CA Prep Suite — PDF Uploader</title>
+<title>Table Fix v3 - CA Prep Suite — PDF Uploader</title>
 <style>*{box-sizing:border-box}body{margin:0;font-family:Inter,system-ui,sans-serif;background:#0b1020;color:#e8ecf8;padding:20px}
 .wrap{max-width:1000px;margin:auto}h1{font-size:22px}.sub{color:#9fb0d8;font-size:13px}
 #drop{border:2px dashed #33427a;border-radius:16px;padding:40px 20px;text-align:center;background:#121a36;cursor:pointer;margin:18px 0}
@@ -15,7 +15,7 @@ h3{margin:0 0 10px}.tag{font-size:11px;letter-spacing:1.5px;color:#9fb0d8;font-w
 .chip{display:inline-block;background:#26315e;border-radius:20px;padding:3px 10px;font-size:12px;margin-left:8px}
 textarea{width:100%;min-height:90px;padding:12px;border-radius:10px;border:1px solid #33427a;background:#151e3d;color:#fff;font-size:14px}
 </style></head><body><div class="wrap">
-<h1>PDF Upload — Questions Separate + Manual Chapter</h1><p class="sub">✅ Table Fix v2</p>
+<h1>PDF Upload — Questions Separate + Manual Chapter</h1><p class="sub">✅ Table Fix v3</p>
 <div class="sub">PDF daalo, question/answer alag hoga, chapter tum manually doge, source select karke Save karoge to sab users ko dikhega.</div>
 <div class="row">
 <label>Subject</label><select id="subject"></select>
@@ -65,19 +65,54 @@ drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');handle([...e.da
 file.onchange=()=>handle([...file.files]);
 async function extractText(f){
  const pdf=await pdfjs.getDocument({data:await f.arrayBuffer()}).promise;let lines=[];
+ let table=null,row=null;
+ const flush=()=>{if(row)lines.push([row.a,row.b,row.c].map(x=>x.trim()).join(' | '));row=null;};
  for(let p=1;p<=pdf.numPages;p++){
   const tc=await (await pdf.getPage(p)).getTextContent();let rows={};
   tc.items.forEach(it=>{const y=Math.round(it.transform[5]);(rows[y]=rows[y]||[]).push(it)});
   Object.keys(rows).sort((a,b)=>b-a).forEach(y=>{
-   const its=rows[y].sort((a,b)=>a.transform[4]-b.transform[4]);let line='';
+   const its=rows[y].sort((a,b)=>a.transform[4]-b.transform[4]);
+   const raw=its.map(i=>i.str).join(' ').replace(/\s+/g,' ').trim();
+   if(!raw)return;
+   if(/SUGGESTED ANSWER/.test(raw)&&raw===raw.toUpperCase())return;
+   if(/INTERMEDIATE EXAMINATION/.test(raw)&&raw===raw.toUpperCase())return;
+   if(/^(CORPORATE AND OTHER LAWS|ADVANCED ACCOUNTING|TAXATION|COST AND MANAGEMENT ACCOUNTING|AUDITING AND ETHICS)$/.test(raw))return;
+   if(/^\d{1,3}$/.test(raw)&&!table)return;
+   // table header detect
+   const pItem=its.find(i=>/Particulars/.test(i.str));
+   const lItem=its.find(i=>/Legal/.test(i.str));
+   if(pItem&&lItem){flush();table={c1:its[0].transform[4],c2:pItem.transform[4]-12,c3:lItem.transform[4]-12};
+     lines.push('S. No. | Particulars | Legal Provision');return;}
+   if(table){
+     const cols=['','',''];
+     its.forEach(it=>{const x=it.transform[4];
+       const idx=x<table.c2?0:(x<table.c3?1:2);
+       cols[idx]+=(cols[idx]?' ':'')+it.str.trim();});
+     const leftX=its[0].transform[4];
+     if(/^\([a-e]\)/.test(cols[0])||/^Question\b/.test(cols[0])||/^Answer$/.test(cols[0])||leftX<table.c1-18){
+       flush();table=null; // fall through to normal line below
+     }else{
+       if(/^\d+\.?$/.test(cols[0].trim())&&(cols[1]||cols[2])){
+         flush();row={a:cols[0].trim(),b:cols[1],c:cols[2]};
+       }else if(row){
+         if(cols[0])row.a+=' '+cols[0];
+         if(cols[1])row.b+=' '+cols[1];
+         if(cols[2])row.c+=' '+cols[2];
+       }else if(cols[1]||cols[2]){
+         row={a:cols[0],b:cols[1],c:cols[2]};
+       }
+       return;
+     }
+   }
+   let line='';
    its.forEach((it,idx)=>{if(idx){const prev=its[idx-1];
     const est=(prev.str||'').length*Math.abs(prev.transform[0]||11)*0.62;
-    const end=prev.transform[4]+Math.min(prev.width||est,est||prev.width||0);
-    const gap=it.transform[4]-end;
-    line+=gap>15?' | ':' ';}line+=it.str;});
+    const endx=prev.transform[4]+Math.min(prev.width||est,est||prev.width||0);
+    line+=(it.transform[4]-endx)>15?' | ':' ';}line+=it.str;});
    line=line.replace(/\s+/g,' ').replace(/\s*\|\s*/g,' | ').trim();
    if(line)lines.push(line);});
  }
+ flush();
  return lines;
 }
 function clean(lines){const out=[];
