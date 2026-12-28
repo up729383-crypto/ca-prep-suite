@@ -14,8 +14,16 @@ h3{margin:0 0 10px}.tag{font-size:11px;letter-spacing:1.5px;color:#9fb0d8;font-w
 .a{border-top:1px solid #26315e;margin-top:14px;padding-top:14px}p{line-height:1.7;margin:0 0 12px;text-align:justify}
 .chip{display:inline-block;background:#26315e;border-radius:20px;padding:3px 10px;font-size:12px;margin-left:8px}
 textarea{width:100%;min-height:90px;padding:12px;border-radius:10px;border:1px solid #33427a;background:#151e3d;color:#fff;font-size:14px}
-</style></head><body><div class="wrap">
-<h1>PDF Upload — Questions Separate + Manual Chapter</h1><p class="sub">✅ Table Fix v5</p>
+.admin-locked #adminTools{display:none}#adminGate{border-color:#6d5cff}</style></head><body><div class="wrap">
+<h1>PDF Upload — Questions Separate + Manual Chapter</h1>
+<div class="card" id="adminGate" style="max-width:520px;margin:18px auto">
+ <h3>Admin Login</h3><p class="sub">Sirf authorized Supabase admin account se sign in karein.</p>
+ <div class="row"><input id="adminEmail" type="email" autocomplete="username" placeholder="Admin email" style="flex:1;min-width:180px">
+ <input id="adminPassword" type="password" autocomplete="current-password" placeholder="Password" style="flex:1;min-width:180px"></div>
+ <div class="row"><button id="adminLogin">Login</button><button id="adminLogout" style="display:none;background:#33427a">Logout</button><span id="authMsg" class="sub"></span></div>
+</div>
+<div id="adminTools">
+<p class="sub">✅ Table Fix v5</p>
 <div class="sub">PDF daalo, question/answer alag hoga, chapter tum manually doge, source select karke Save karoge to sab users ko dikhega.</div>
 <div class="row">
 <label>Subject</label><select id="subject"></select>
@@ -35,7 +43,7 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:10px;border:1px s
 <div class="card" style="margin-top:18px"><div class="tag">🗂️ UPLOAD HISTORY — saved PDFs delete / edit karo</div>
 <div class="row"><button id="histBtn">History Load Karo</button><span id="histMsg" class="sub"></span></div>
 <div id="history"></div></div>
-<div id="out"></div></div>
+<div id="out"></div></div></div>
 <script type="module">
 import * as pdfjs from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.min.mjs';
 pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.worker.min.mjs';
@@ -49,7 +57,36 @@ const SUBJECTS=[
 ];
 const SB_URL='https://xrkzpwxioutcsablevrw.supabase.co';
 const SB_KEY='sb_publishable_2HBUM7YENPaetD5iOgcvXQ_fxJOKoYn';
+let ACCESS_TOKEN=null, ADMIN_USER=null;
 let RESULT=[];
+document.body.classList.add('admin-locked');
+const authHeaders=()=>({'apikey':SB_KEY,'Authorization':'Bearer '+(ACCESS_TOKEN||SB_KEY),'Content-Type':'application/json'});
+async function acceptSession(session){
+ if(!session?.access_token)throw new Error('Login session nahi mila.');
+ const r=await fetch(SB_URL+'/auth/v1/user',{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+session.access_token}});
+ if(!r.ok)throw new Error('Supabase user verify nahi hua.');
+ const u=await r.json();
+ if(u?.app_metadata?.role!=='admin')throw new Error('Is account ko admin role nahi mila. Supabase Dashboard me user ke app_metadata.role ko admin set karein.');
+ ACCESS_TOKEN=session.access_token;ADMIN_USER=u;sessionStorage.setItem('ca_admin_session',JSON.stringify(session));
+ H.Authorization='Bearer '+ACCESS_TOKEN;
+ document.body.classList.remove('admin-locked');
+ $('authMsg').textContent='Signed in: '+(u.email||'Admin');
+ $('adminLogin').style.display='none';$('adminLogout').style.display='inline-block';
+ $('adminPassword').value='';
+}
+$('adminLogin').onclick=async()=>{
+ $('authMsg').textContent='Login ho raha hai...';
+ try{
+  const r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('adminEmail').value.trim(),password:$('adminPassword').value})});
+  const data=await r.json();if(!r.ok)throw new Error(data.msg||data.message||data.error_description||'Login failed');
+  await acceptSession(data);
+ }catch(e){$('authMsg').textContent='❌ '+e.message;}
+};
+(async()=>{try{const raw=sessionStorage.getItem('ca_admin_session');if(raw)await acceptSession(JSON.parse(raw));}catch(e){sessionStorage.removeItem('ca_admin_session');}})();
+$('adminLogin').addEventListener('click',async()=>{ /* session persisted only after role verification */ });
+$('adminLogout').onclick=()=>{sessionStorage.removeItem('ca_admin_session');ACCESS_TOKEN=null;ADMIN_USER=null;H.Authorization='Bearer '+SB_KEY;document.body.classList.add('admin-locked');$('adminLogin').style.display='inline-block';$('adminLogout').style.display='none';$('authMsg').textContent='Logged out';$('history').innerHTML='';};
+const H={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
+
 const $=id=>document.getElementById(id);
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('subject').innerHTML=SUBJECTS.map(s=>`<option value="${s.db}">${s.name}</option>`).join('');
@@ -203,7 +240,7 @@ $('save').onclick=async()=>{
  const missing=RESULT.filter(i=>!i.chapter);
  if(missing.length){const m='⚠️ Pehle sabko chapter do. Bina chapter: '+missing.map(i=>'Q'+i.question_no+'('+i.sub+')').join(', ');$('status').textContent=m;$('saveMsg').textContent=m;$('saveMsg').style.color='#ff9c9c';return;}
  const subject=$('subject').value,source=$('source').value;
-  const headers={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
+  const headers=authHeaders();
  $('save').disabled=true;$('status').textContent='⏳ Save ho raha hai...';
  try{
   if($('replace').checked){
@@ -219,11 +256,11 @@ $('save').onclick=async()=>{
  $('save').disabled=false;
 };
 
-const H={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
 let HIST=[];
 async function loadHistory(){
+ if(!ACCESS_TOKEN){$('histMsg').textContent='Admin login required';return;}
  $('histMsg').textContent='⏳ Load ho raha hai...';
- try{const r=await fetch(SB_URL+'/rest/v1/qa_items?select=id,subject,chapter,source_type,attempt,marks,question_no,sub,published&order=subject,source_type,chapter',{headers:H});
+ try{const r=await fetch(SB_URL+'/rest/v1/qa_items?select=id,subject,chapter,source_type,attempt,marks,question_no,sub,published&order=subject,source_type,chapter',{headers:authHeaders()});
   if(!r.ok)throw new Error((await r.text()).slice(0,200));
   HIST=await r.json();renderHistory();
   $('histMsg').textContent=HIST.length+' questions saved hain';
@@ -262,7 +299,8 @@ function renderHistory(){
   </div>`;}).join('')||'<p class="sub">Abhi kuch save nahi hai.</p>';
 }
 async function api(path,method,body){
- const r=await fetch(SB_URL+'/rest/v1/qa_items?'+path,{method,headers:{...H,'Prefer':'return=representation'},body:body?JSON.stringify(body):undefined});
+ if(!ACCESS_TOKEN)throw new Error('Admin login required');
+ const r=await fetch(SB_URL+'/rest/v1/qa_items?'+path,{method,headers:{...authHeaders(),'Prefer':'return=representation'},body:body?JSON.stringify(body):undefined});
  if(!r.ok)throw new Error((await r.text()).slice(0,200));
  const t=await r.text();return t?JSON.parse(t):[];}
 const q=(subject,source,attempt)=>`subject=eq.${encodeURIComponent(subject)}&source_type=eq.${encodeURIComponent(source)}${attempt?'&attempt=eq.'+encodeURIComponent(attempt):'&attempt=is.null'}`;
