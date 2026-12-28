@@ -29,7 +29,7 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:10px;border:1px s
  <div class="tag">PDF LIBRARY — PRIVATE STORAGE</div>
  <p class="sub">PDFs ko subject ke saath permanently store karein. Admin-only access.</p>
  <div class="row"><input id="libraryPdf" type="file" accept="application/pdf" multiple><button id="uploadLibraryPdf">Upload PDF</button><button id="refreshPdfLibrary" style="background:#33427a">Refresh</button></div>
- <div class="row"><label>Complete PYQ Folder</label><input id="pyqFolder" type="file" webkitdirectory directory multiple><button id="uploadPyqFolder">Upload PYQ Folder</button><span id="pyqFolderStatus" class="sub">Folder select karein (Attempt → Subject → PDFs)</span></div>
+ <div class="row"><label>Complete PYQ Folder</label><input id="pyqFolder" type="file" webkitdirectory directory multiple><button id="uploadPyqFolder">Upload PYQ Folder</button><span id="pyqFolderStatus" class="sub">Folder select karein (Attempt → Subject → PDFs)</span></div><details id="pyqFolderReport" style="margin:8px 0 14px;color:#cbd5f5"><summary style="cursor:pointer">Upload details (skipped files / errors)</summary><pre id="pyqFolderDetails" style="white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto;background:#0b1020;padding:12px;border-radius:8px;font-size:12px"></pre></details>
  <div class="row"><label>Filter Subject</label><select id="pdfLibraryFilter"><option value="">All Subjects</option></select><span id="pdfLibraryStatus" class="sub"></span></div>
  <div id="pdfLibraryList" class="sub">Refresh Library dabayein.</div>
 </div>
@@ -142,37 +142,79 @@ $('uploadLibraryPdf').onclick=async()=>{
 };
 $('refreshPdfLibrary').onclick=loadPdfLibrary;$('pdfLibraryFilter').onchange=loadPdfLibrary;
 
-// Bulk import: select the PYQ root folder (or its parent). Expected layout:
-// PYQ / Attempt / Subject / one-or-more PDF files.
+// Bulk import: identify the subject from any folder segment, so optional nested folders are supported.
+const normalizeFolderName=value=>String(value||'').normalize('NFKD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9]+/g,' ').trim().replace(/\\s+/g,' ');
+const PYQ_SUBJECT_ALIASES={
+ 'advanced accounting':'Advanced Accounting','accounting':'Advanced Accounting','accounts':'Advanced Accounting','account':'Advanced Accounting',
+ 'law':'Law','corporate law':'Law','corporate and other laws':'Law','corporate other laws':'Law',
+ 'tax':'Taxation','taxation':'Taxation','income tax':'Taxation','direct tax':'Taxation','indirect tax':'Taxation','gst':'Taxation',
+ 'costing':'Costing','cost':'Costing','cost and management accounting':'Costing',
+ 'audit':'Auditing','auditing':'Auditing','auditing and ethics':'Auditing',
+ 'fm sm':'FM-SM','fm and sm':'FM-SM','financial management':'FM-SM','strategic management':'FM-SM','financial management and strategic management':'FM-SM'
+};
+const PYQ_SUBJECT_LOOKUP=new Map();
+for(const sub of SUBJECTS){
+ PYQ_SUBJECT_LOOKUP.set(normalizeFolderName(sub.db),sub);
+ PYQ_SUBJECT_LOOKUP.set(normalizeFolderName(sub.name),sub);
+}
+for(const [alias,db] of Object.entries(PYQ_SUBJECT_ALIASES)){
+ const sub=SUBJECTS.find(x=>x.db===db);
+ if(sub)PYQ_SUBJECT_LOOKUP.set(normalizeFolderName(alias),sub);
+}
+function identifyPyqFile(file){
+ const parts=(file.webkitRelativePath||file.name).split('/').filter(Boolean);
+ const folders=parts.slice(0,-1);
+ let subjectIndex=-1,subjectObj=null;
+ for(let i=folders.length-1;i>=0;i--){
+  const match=PYQ_SUBJECT_LOOKUP.get(normalizeFolderName(folders[i]));
+  if(match){subjectIndex=i;subjectObj=match;break;}
+ }
+ if(!subjectObj)return {error:'Subject folder match nahi hua. Folder name: '+(folders.join(' / ')||'(no folder)')};
+ const ignored=new Set(['pyq','previous year questions','previous year question papers','question papers','papers','pdf','pdfs']);
+ let attemptFolder='';
+ for(let i=subjectIndex-1;i>=0;i--){
+  const candidate=folders[i].trim();
+  if(candidate&&!ignored.has(normalizeFolderName(candidate))){attemptFolder=candidate;break;}
+ }
+ if(!attemptFolder)return {error:'Attempt folder nahi mila. Subject folder se pehle attempt/year folder hona chahiye.'};
+ return {subjectObj,attemptFolder,relativePath:parts.slice(subjectIndex+1).join('/')||file.name};
+}
 $('uploadPyqFolder').onclick=async()=>{
  if(!ACCESS_TOKEN){$('pyqFolderStatus').textContent='Admin login required';return;}
- const files=[...$('pyqFolder').files].filter(f=>f.name.toLowerCase().endsWith('.pdf'));
- if(!files.length){$('pyqFolderStatus').textContent='PYQ folder select karein jisme PDFs hon.';return;}
+ const files=[...$('pyqFolder').files].filter(f=>/\\.pdf\\s*$/i.test(f.name));
+ const report=$('pyqFolderDetails');if(report)report.textContent='';
+ if(!files.length){$('pyqFolderStatus').textContent='PYQ folder select karein jisme PDF files hon.';return;}
  $('uploadPyqFolder').disabled=true;
  let uploaded=0,failed=[];
+ const total=files.length;
  try{
-  for(const f of files){
-   const parts=(f.webkitRelativePath||f.name).split('/').filter(Boolean);
-   if(parts.length<3){failed.push(f.name+' (Attempt/Subject folder nahi mila)');continue;}
-   const subjectFolder=parts[parts.length-2].trim();
-   const attemptFolder=parts[parts.length-3].trim();
-   const subjectAliases={'audit':'Auditing','accounts':'Advanced Accounting','accounting':'Advanced Accounting','corporate law':'Law','corporate and other laws':'Law','cost and management accounting':'Costing','fm & sm':'FM-SM','financial management and strategic management':'FM-SM'};
-   const normalizedSubject=subjectAliases[subjectFolder.toLowerCase()]||subjectFolder;
-   const subjectObj=SUBJECTS.find(s=>s.db.toLowerCase()===normalizedSubject.toLowerCase()||s.name.toLowerCase()===normalizedSubject.toLowerCase());
-   if(!subjectObj){failed.push(f.name+' (unknown subject folder: '+subjectFolder+')');continue;}
-   const safeFile=f.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(-120)||'document.pdf';
-   const objectName=encodeURIComponent(subjectObj.db)+'--PYQ--'+encodeURIComponent(attemptFolder)+'--'+Date.now()+'-'+uploaded+'--'+safeFile;
-   const r=await fetch(SB_URL+'/storage/v1/object/'+PDF_BUCKET+'/'+encodeURIComponent(objectName),{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+ACCESS_TOKEN,'Content-Type':'application/pdf','x-upsert':'false'},body:f});
-   if(!r.ok){failed.push(f.name+' ('+(await r.text()).slice(0,120)+')');continue;}
-   uploaded++;
-   $('pyqFolderStatus').textContent='Uploading… '+uploaded+'/'+files.length;
+  for(let i=0;i<files.length;i++){
+   const f=files[i];
+   try{
+    const info=identifyPyqFile(f);
+    if(info.error){failed.push(f.webkitRelativePath||f.name+' — '+info.error);continue;}
+    const safeFile=f.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(-120)||'document.pdf';
+    const objectName=encodeURIComponent(info.subjectObj.db)+'--PYQ--'+encodeURIComponent(info.attemptFolder)+'--'+Date.now()+'-'+i+'--'+safeFile;
+    const response=await fetch(SB_URL+'/storage/v1/object/'+PDF_BUCKET+'/'+encodeURIComponent(objectName),{
+     method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+ACCESS_TOKEN,'Content-Type':'application/pdf','x-upsert':'false'},body:f
+    });
+    if(!response.ok){
+     let detail='HTTP '+response.status;
+     try{const body=await response.json();detail=body.message||body.error||JSON.stringify(body);}catch(_){try{detail=(await response.text()).slice(0,240)||detail;}catch(__){}}
+     failed.push((f.webkitRelativePath||f.name)+' — '+detail);
+    }else uploaded++;
+   }catch(fileError){failed.push((f.webkitRelativePath||f.name)+' — '+(fileError.message||String(fileError)));}
+   $('pyqFolderStatus').textContent='Uploading… '+(i+1)+'/'+total+' • '+uploaded+' uploaded • '+failed.length+' skipped';
   }
-  $('pyqFolder').value='';
-  $('pyqFolderStatus').textContent='✅ '+uploaded+' PDF uploaded'+(failed.length?' • '+failed.length+' skipped':'');
-  if(failed.length)console.warn('PYQ folder upload skipped files:',failed);
-  await loadPdfLibrary();
- }catch(e){$('pyqFolderStatus').textContent='❌ '+e.message;}
- finally{$('uploadPyqFolder').disabled=false;}
+  $('pyqFolderStatus').textContent='✅ '+uploaded+' PDF uploaded • '+failed.length+' skipped';
+  if(report)report.textContent=failed.length?failed.join('\\n'):'All selected PDFs uploaded successfully.';
+  if(failed.length)console.warn('PYQ folder upload details:',failed);
+  if(uploaded)await loadPdfLibrary();
+  if(!failed.length)$('pyqFolder').value='';
+ }catch(e){
+  $('pyqFolderStatus').textContent='❌ '+e.message;
+  if(report)report.textContent=e.stack||e.message;
+ }finally{$('uploadPyqFolder').disabled=false;}
 };
 const STANDARD_PROMPT=`You are an expert CA Intermediate exam question classifier.
 Map every question/sub-question to the most relevant chapter(s) from the allowed list only.
