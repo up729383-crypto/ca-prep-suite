@@ -33,15 +33,6 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:10px;border:1px s
 </div>
 <div id="drop">📄 PDF yahan drag karo ya click karke select karo<input type="file" id="file" accept="application/pdf" multiple hidden></div>
 <div id="status"></div>
-<div class="card" id="aiMappingCard">
- <div class="tag">AI CHAPTER MAPPING — AUTOMATIC + REVIEW</div>
- <p class="sub">PDF extract hone ke baad Automatic AI Mapping dabao. AI syllabus ke exact chapter names suggest karega. Manual mappings protected rahengi; save karne se pehle preview verify karo.</p>
- <div class="row"><button id="autoAI" type="button">✨ Automatic AI Mapping</button><span id="autoAIStatus" class="sub">Setup required: Gemini API key + Supabase Edge Function.</span></div>
- <div class="row"><button id="makeAIPrompt" type="button">Manual AI Prompt Copy Karo</button><button id="downloadAIPrompt" type="button" style="background:#33427a">Prompt Download</button></div>
- <textarea id="aiMapping" placeholder='AI ka JSON response yahan paste karo: {"mappings":[{"ref":"1a","primaryChapter":"Exact chapter name","chapters":["Exact chapter name"]}]}'></textarea>
- <div class="row"><button id="applyAI" type="button">② AI Suggestions Preview</button><button id="clearAI" type="button" style="background:#33427a">Clear Suggestions</button><span id="aiMsg" class="sub"></span></div>
- <div id="aiPreview" class="sub"></div>
-</div>
 <div class="card"><div class="tag">MANUAL CHAPTER LIST — likh ke Enter dabao</div>
 <p class="sub">Format: <b>1a 5</b> matlab Question 1(a) → Chapter 5. Ek saath: <b>1a 5, 1b 5, 2a 13</b> ya har line me ek. OR wala: <b>6or 10</b></p>
 <textarea id="manual" placeholder="1a 5, 1b 5, 2a 13"></textarea>
@@ -234,7 +225,7 @@ function splitQA(lines){
   let matched=0;
   keys.forEach(k=>{
    if(qp[k]&&ap[k]){
-    items.push({question_no:Q.no,sub:k,question:qp[k].join('\n'),answer:ap[k].join('\n'),chapter:'',chapters:[],primaryChapter:'',chapterSource:'none'});matched++;
+    items.push({question_no:Q.no,sub:k,question:qp[k].join('\n'),answer:ap[k].join('\n'),chapter:'',chapters:[],primaryChapter:''});matched++;
    }else if(qp[k]||ap[k]){
     PARSE_WARNINGS.push('Q'+Q.no+' ('+k+'): question ya answer ka matching part nahi mila; auto-pair nahi kiya.');
    }
@@ -294,89 +285,13 @@ function applyManual(){
    fail.push(entry+(matches.length>1?' (OR part ambiguous; 6c OR 3 format use karein)':' (question/part nahi mila)'));
    continue;
   }
-  matches[0].chapter=chapter;matches[0].primaryChapter=chapter;matches[0].chapters=[chapter];matches[0].chapterSource='manual';
+  matches[0].chapter=chapter;matches[0].primaryChapter=chapter;matches[0].chapters=[chapter];
   done.push('Q'+qNo+' ('+matches[0].sub+') → Chapter '+chapterNo);
  }
  if(!entries.length)fail.push('format samajh nahi aaya');
  render();
  $('manualMsg').textContent=(done.length?'✅ '+done.join('; '):'')+(fail.length?' ❌ Check: '+fail.join('; '):'');
 }
-
-function aiRef(i){return String(i.question_no)+(i.sub==='main'?'':i.sub.endsWith('_or')?' '+i.sub[0]+' OR':i.sub);}
-function buildAIPrompt(){
- const chapters=curSub().chapters.map((c,i)=>(i+1)+'. '+c).join('\n');
- const qs=RESULT.map(i=>({ref:aiRef(i),question:i.question})); 
- return `You are classifying CA Intermediate descriptive exam questions. Read every question carefully and map it only to the following applicable ICAI study-material chapters for subject ${curSub().name}.\nCHAPTERS:\n${chapters}\n\nQUESTIONS (question text only):\n${JSON.stringify(qs)}\n\nReturn ONLY valid JSON in this exact structure: {"mappings":[{"ref":"1a","primaryChapter":"exact chapter name from list","chapters":["exact chapter name"]}]}\nRules: include every supplied ref exactly once; do not invent refs; classify OR alternatives independently (e.g. 6c and 6c OR); chapters may contain multiple applicable chapter names; primaryChapter must be one of chapters; use exact chapter names from list; if uncertain use primaryChapter:null and chapters:[]; do not include MCQs; do not guess. No prose or markdown.`;
-}
-$('makeAIPrompt').onclick=async()=>{const p=buildAIPrompt();try{await navigator.clipboard.writeText(p);$('aiMsg').textContent='Prompt clipboard mein copy ho gaya. AI mein paste karke JSON response yahan lao.';}catch(e){$('aiMsg').textContent='Clipboard permission nahi mili; Prompt Download button use karo.';}};
-$('downloadAIPrompt').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buildAIPrompt()],{type:'text/plain'}));a.download='ca-chapter-mapping-prompt.txt';a.click();};
-$('clearAI').onclick=()=>{$('aiMapping').value='';$('aiPreview').innerHTML='';$('aiMsg').textContent='AI suggestions clear kar di.';RESULT.forEach(i=>{if(i.chapterSource==='ai'){i.chapter='';i.primaryChapter='';i.chapters=[];i.chapterSource='none';}});render();};
-async function runAutomaticAI(){
- const btn=$('autoAI'),status=$('autoAIStatus');
- if(!RESULT.length){status.textContent='Pehle PDF upload karke questions extract karo.';return;}
- if(!ACCESS_TOKEN){status.textContent='Admin login required. Pehle admin login karo.';return;}
- btn.disabled=true;status.textContent='AI mapping shuru...';
- const allowed=curSub().chapters;
- const targets=RESULT.map((item,index)=>({ref:aiRef(item),question:item.question,question_no:item.question_no,sub:item.sub,index}))
-   .filter(x=>RESULT[x.index].chapterSource!=='manual');
- const chunks=[];for(let i=0;i<targets.length;i+=18)chunks.push(targets.slice(i,i+18));
- let mapped=0,unmapped=0;
- try{
-  for(let ci=0;ci<chunks.length;ci++){
-   status.textContent='Gemini AI mapping: batch '+(ci+1)+'/'+chunks.length+'...';
-   const response=await fetch(SB_URL+'/functions/v1/ai-chapter-map',{
-    method:'POST',
-    headers:{'apikey':SB_KEY,'Authorization':'Bearer '+ACCESS_TOKEN,'Content-Type':'application/json'},
-    body:JSON.stringify({subject:curSub().name,chapters:allowed,questions:chunks[ci].map(({ref,question})=>({ref,question}))})
-   });
-   const data=await response.json().catch(()=>({}));
-   if(!response.ok)throw new Error(data.error||data.message||('Function error '+response.status));
-   const rows=Array.isArray(data.mappings)?data.mappings:[];
-   const byRef=new Map(chunks[ci].map(x=>[x.ref.replace(/\s/g,''),x]));
-   for(const m of rows){
-    const target=byRef.get(String(m.ref||'').replace(/\s/g,''));if(!target)continue;
-    const item=RESULT[target.index];
-    if(item.chapterSource==='manual')continue;
-    const chapters=Array.isArray(m.chapters)?[...new Set(m.chapters.filter(c=>allowed.includes(c)))]:[];
-    const primary=allowed.includes(m.primaryChapter)?m.primaryChapter:(chapters[0]||'');
-    if(!primary||!chapters.length){unmapped++;continue;}
-    item.chapter=primary;item.primaryChapter=primary;item.chapters=[...new Set([primary,...chapters])];item.chapterSource='ai';mapped++;
-   }
-  }
-  const missing=RESULT.filter(i=>!i.chapter);
-  status.textContent='✅ AI mapped '+mapped+' questions; '+missing.length+' questions still need manual review.';
-  $('aiMsg').textContent='Automatic AI complete: '+mapped+' mapped; '+unmapped+' uncertain/empty. Manual mappings preserved.';
-  $('aiPreview').innerHTML='<b>AI preview — verify before saving</b><br>'+RESULT.map(i=>'Q'+i.question_no+' '+esc(i.sub)+' → '+((i.chapters||[]).map(esc).join(', ')||'Not mapped')+' '+(i.chapterSource==='manual'?'(Manual)':i.chapterSource==='ai'?'(AI suggestion)':'(Unmapped)')).join('<br>');
-  render();
- }catch(e){status.textContent='❌ AI mapping failed: '+e.message;}
- finally{btn.disabled=false;}
-}
-$('autoAI').onclick=runAutomaticAI;
-
-$('applyAI').onclick=()=>{
- try{
-  const raw=$('aiMapping').value.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
-  const parsed=JSON.parse(raw);if(!Array.isArray(parsed.mappings))throw new Error('JSON mein mappings array nahi mila.');
-  const byRef=new Map(RESULT.map(i=>[aiRef(i).replace(/\s/g,''),i]));
-  const seen=new Set(),unknown=[],invalid=[],applied=[],preserved=[];
-  for(const m of parsed.mappings){
-   const ref=String(m.ref||'').replace(/\s/g,'');
-   const item=byRef.get(ref);if(!item){unknown.push(ref||'(blank)');continue;}
-   if(seen.has(ref)){invalid.push(ref+' duplicate');continue;}seen.add(ref);
-   const allowed=curSub().chapters;
-   const arr=Array.isArray(m.chapters)?m.chapters.filter(x=>allowed.includes(x)):[];
-   const primary=allowed.includes(m.primaryChapter)?m.primaryChapter:(arr[0]||'');
-   if(!primary||!arr.length){invalid.push(ref+' unclassified/invalid chapter');continue;}
-   const finalChapters=[...new Set([primary,...arr])];
-   if(item.chapterSource==='manual'&&item.chapter){preserved.push(ref);continue;}
-   item.chapter=primary;item.primaryChapter=primary;item.chapters=finalChapters;item.chapterSource='ai';applied.push(ref);
-  }
-  const missing=[...byRef.keys()].filter(k=>!seen.has(k));
-  $('aiMsg').textContent='AI suggestions: '+applied.length+' applied; '+preserved.length+' manual mappings preserved; '+missing.length+' refs missing; '+unknown.length+' unknown; '+invalid.length+' invalid.';
-  $('aiPreview').innerHTML='<b>Preview — save se pehle verify karein</b><br>'+RESULT.map(i=>{const names=(i.chapters||[]).map(esc).join(', ');return 'Q'+i.question_no+' '+esc(i.sub)+' → '+(names||'Not mapped')+' '+(i.chapterSource==='manual'?'(Manual)':'(AI suggestion)');}).join('<br>')+(missing.length?'<br><span style="color:#ffb86b">Missing refs: '+missing.map(esc).join(', ')+'</span>':'');
-  render();
- }catch(e){$('aiMsg').textContent='❌ JSON parse error: '+e.message;}
-};
 
 $('apply').onclick=applyManual;
 $('manual').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();applyManual();}});
