@@ -303,9 +303,9 @@ function applyManual(){
 
 function aiRef(i){return String(i.question_no)+(i.sub==='main'?'':i.sub.endsWith('_or')?' '+i.sub[0]+' OR':i.sub);}
 function buildAIPrompt(){
- const chapters=curSub().chapters.map((c,i)=>(i+1)+'. '+c).join('\\n');
+ const chapters=curSub().chapters.map((c,i)=>(i+1)+'. '+c).join('\n');
  const qs=RESULT.map(i=>({ref:aiRef(i),question:i.question})); 
- return `You are classifying CA Intermediate descriptive exam questions. Read every question carefully and map it only to the following applicable ICAI study-material chapters for subject ${curSub().name}.\\nCHAPTERS:\\n${chapters}\\n\\nQUESTIONS (question text only):\\n${JSON.stringify(qs)}\\n\\nReturn ONLY valid JSON in this exact structure: {"mappings":[{"ref":"1a","primaryChapter":"exact chapter name from list","chapters":["exact chapter name"]}]}\\nRules: include every supplied ref exactly once; do not invent refs; classify OR alternatives independently (e.g. 6c and 6c OR); chapters may contain multiple applicable chapter names; primaryChapter must be one of chapters; use exact chapter names from list; if uncertain use primaryChapter:null and chapters:[]; do not include MCQs; do not guess. No prose or markdown.`;
+ return `You are classifying CA Intermediate descriptive exam questions. Read every question carefully and map it only to the following applicable ICAI study-material chapters for subject ${curSub().name}.\nCHAPTERS:\n${chapters}\n\nQUESTIONS (question text only):\n${JSON.stringify(qs)}\n\nReturn ONLY valid JSON in this exact structure: {"mappings":[{"ref":"1a","primaryChapter":"exact chapter name from list","chapters":["exact chapter name"]}]}\nRules: include every supplied ref exactly once; do not invent refs; classify OR alternatives independently (e.g. 6c and 6c OR); chapters may contain multiple applicable chapter names; primaryChapter must be one of chapters; use exact chapter names from list; if uncertain use primaryChapter:null and chapters:[]; do not include MCQs; do not guess. No prose or markdown.`;
 }
 $('makeAIPrompt').onclick=async()=>{const p=buildAIPrompt();try{await navigator.clipboard.writeText(p);$('aiMsg').textContent='Prompt clipboard mein copy ho gaya. AI mein paste karke JSON response yahan lao.';}catch(e){$('aiMsg').textContent='Clipboard permission nahi mili; Prompt Download button use karo.';}};
 $('downloadAIPrompt').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buildAIPrompt()],{type:'text/plain'}));a.download='ca-chapter-mapping-prompt.txt';a.click();};
@@ -314,10 +314,10 @@ $('applyAI').onclick=()=>{
  try{
   const raw=$('aiMapping').value.trim().replace(/^```(?:json)?/i,'').replace(/```$/,'').trim();
   const parsed=JSON.parse(raw);if(!Array.isArray(parsed.mappings))throw new Error('JSON mein mappings array nahi mila.');
-  const byRef=new Map(RESULT.map(i=>[aiRef(i).replace(/\\s/g,''),i]));
+  const byRef=new Map(RESULT.map(i=>[aiRef(i).replace(/\s/g,''),i]));
   const seen=new Set(),unknown=[],invalid=[],applied=[],preserved=[];
   for(const m of parsed.mappings){
-   const ref=String(m.ref||'').replace(/\\s/g,'');
+   const ref=String(m.ref||'').replace(/\s/g,'');
    const item=byRef.get(ref);if(!item){unknown.push(ref||'(blank)');continue;}
    if(seen.has(ref)){invalid.push(ref+' duplicate');continue;}seen.add(ref);
    const allowed=curSub().chapters;
