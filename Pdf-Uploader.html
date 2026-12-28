@@ -266,9 +266,10 @@ function applyManual(){
  while((m=re.exec(raw))!==null){found=true;
   const token=m[2].toLowerCase();
   const isOr=token.endsWith('_or')||token==='or'||!!m[3];
-  const sub=token==='or'?'a_or':token;
   const ch=chapters[+m[4]-1];
-  const item=RESULT.find(i=>i.question_no===+m[1]&&i.sub===sub);
+  const item=token==='or'
+   ?RESULT.find(i=>i.question_no===+m[1]&&/_or$/.test(i.sub))
+   :RESULT.find(i=>i.question_no===+m[1]&&i.sub===token);
   if(!ch||!item){fail.push(m[0].trim());continue;}
   item.chapter=ch;done.push(`Q${m[1]}(${isOr?'OR':sub}) → ${m[4]}`);
  }
