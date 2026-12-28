@@ -165,19 +165,28 @@ function identifyPyqFile(file){
  const parts=(file.webkitRelativePath||file.name).split('/').filter(Boolean);
  const folders=parts.slice(0,-1);
  let subjectIndex=-1,subjectObj=null;
+ // First prefer an explicit subject folder anywhere in the selected path.
  for(let i=folders.length-1;i>=0;i--){
   const match=PYQ_SUBJECT_LOOKUP.get(normalizeFolderName(folders[i]));
   if(match){subjectIndex=i;subjectObj=match;break;}
  }
- if(!subjectObj)return {error:'Subject folder match nahi hua. Folder name: '+(folders.join(' / ')||'(no folder)')};
+ // Some PYQ collections put the subject in the PDF filename instead
+ // (for example "1) Account_.pdf", "2) Law.pdf", "6) FM SM.pdf").
+ if(!subjectObj){
+  const filenameStem=file.name.replace(/\.pdf\s*$/i,'').replace(/^\s*\d+\s*[)\].-]?\s*/,'');
+  subjectObj=PYQ_SUBJECT_LOOKUP.get(normalizeFolderName(filenameStem))||null;
+ }
+ if(!subjectObj)return {error:'Subject folder ya PDF filename match nahi hua. Folder: '+(folders.join(' / ')||'(no folder)')+'; file: '+file.name};
  const ignored=new Set(['pyq','previous year questions','previous year question papers','question papers','papers','pdf','pdfs']);
  let attemptFolder='';
- for(let i=subjectIndex-1;i>=0;i--){
+ // If subject came from the filename, the nearest meaningful parent folder is the attempt.
+ const searchFrom=subjectIndex>=0?subjectIndex-1:folders.length-1;
+ for(let i=searchFrom;i>=0;i--){
   const candidate=folders[i].trim();
   if(candidate&&!ignored.has(normalizeFolderName(candidate))){attemptFolder=candidate;break;}
  }
- if(!attemptFolder)return {error:'Attempt folder nahi mila. Subject folder se pehle attempt/year folder hona chahiye.'};
- return {subjectObj,attemptFolder,relativePath:parts.slice(subjectIndex+1).join('/')||file.name};
+ if(!attemptFolder)return {error:'Attempt folder nahi mila. Attempt/year folder ko PDFs ke parent folder ke roop mein rakhein.'};
+ return {subjectObj,attemptFolder,relativePath:subjectIndex>=0?(parts.slice(subjectIndex+1).join('/')||file.name):file.name};
 }
 $('uploadPyqFolder').onclick=async()=>{
  if(!ACCESS_TOKEN){$('pyqFolderStatus').textContent='Admin login required';return;}
