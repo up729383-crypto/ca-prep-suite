@@ -68,6 +68,6 @@ async function load(){try{
  const r=await fetch(SB_URL+'/rest/v1/qa_items?select=*&order=subject,chapter,question_no,sub',{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY}});
  if(!r.ok)throw new Error((await r.text()).slice(0,200));
  ROWS=await r.json();status.textContent=ROWS.length+' questions total';showSubjects();
-}catch(e){status.textContent='Load nahi hua: '+e.message}}
+}catch(e){status.textContent='Questions load nahi hue (internet/preview issue). Website pe kholo.';showSubjects();}}
 load();
 </script></body></html>
