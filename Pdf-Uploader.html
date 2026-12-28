@@ -211,7 +211,7 @@ $('save').onclick=async()=>{
    if(!d.ok)throw new Error((await d.text()).slice(0,250));
   }
   const attempt=$('attempt').value.trim();
-  const rows=RESULT.map(i=>{const mm=(i.question+' '+i.answer).match(/\((\d+)\s*Marks?\)/i);return {subject,chapter:i.chapter,question_no:i.question_no,sub:i.sub,question:i.question,answer:i.answer,source_type:source,attempt:attempt||null,marks:mm?+mm[1]:null};});
+  const rows=RESULT.map(i=>{const mm=(i.question+' '+i.answer).match(/\((\d+)\s*Marks?\)/i);return {subject,chapter:i.chapter,question_no:i.question_no,sub:i.sub,question:i.question,answer:i.answer,source_type:source,attempt:attempt||null,marks:mm?+mm[1]:null,published:false};});
   const r=await fetch(SB_URL+'/rest/v1/qa_items',{method:'POST',headers:{...headers,'Prefer':'return=minimal'},body:JSON.stringify(rows)});
   if(!r.ok)throw new Error((await r.text()).slice(0,250));
   const m=`✅ ${rows.length} questions save ho gaye (${subject} • ${source}).`;$('status').textContent=m;$('saveMsg').textContent=m;$('saveMsg').style.color='#7ee2a8';
@@ -223,7 +223,7 @@ const H={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'applic
 let HIST=[];
 async function loadHistory(){
  $('histMsg').textContent='⏳ Load ho raha hai...';
- try{const r=await fetch(SB_URL+'/rest/v1/qa_items?select=id,subject,chapter,source_type,attempt,marks,question_no,sub&order=subject,source_type,chapter',{headers:H});
+ try{const r=await fetch(SB_URL+'/rest/v1/qa_items?select=id,subject,chapter,source_type,attempt,marks,question_no,sub,published&order=subject,source_type,chapter',{headers:H});
   if(!r.ok)throw new Error((await r.text()).slice(0,200));
   HIST=await r.json();renderHistory();
   $('histMsg').textContent=HIST.length+' questions saved hain';
@@ -245,12 +245,12 @@ function renderHistory(){
   const chs={};items.forEach(i=>{(chs[i.chapter]=(chs[i.chapter]||0)+1);});
   const subObj=SUBJECTS.find(x=>x.db===subject);
   return `<div class="card" style="background:#0f1730">
-   <h3>${esc(subject)} <span class="chip">${esc(source)}</span>${attempt?'<span class="chip">'+esc(attempt)+'</span>':''} <span class="sub">${items.length} questions</span></h3>
+   <h3>${esc(subject)} <span class="chip">${esc(source)}</span><span class="chip">${items.every(i=>i.published===true)?"Published":"Unpublished"}</span>${attempt?'<span class="chip">'+esc(attempt)+'</span>':''} <span class="sub">${items.length} questions</span></h3>
    <div class="row"><label>Source badlo</label>
     <select id="src-${gi}">${sources.map(x=>`<option ${x===source?'selected':''}>${x}</option>`).join('')}</select>
     <button onclick="moveBatch(${gi})">Edit Source</button>
     <input id="att-${gi}" placeholder="May 2026" value="${esc(attempt||'')}" style="width:120px">
-    <button onclick="editAttempt(${gi})">Edit Attempt</button>
+    <button onclick="editAttempt(${gi})">Edit Attempt</button><button onclick="setBatchPublished(${gi},${items.every(i=>i.published===true)? "false":"true"})">${items.every(i=>i.published===true)?"Unpublish":"Publish"}</button>
     <button style="background:#c0392b" onclick="deleteBatch(${gi})">🗑️ Poori PDF Delete</button></div>
    ${Object.entries(chs).map(([ch,n],ci)=>`<div class="row" style="justify-content:space-between;border-top:1px solid #26315e;padding-top:8px">
      <span style="font-size:13px">${esc(ch)} <span class="sub">(${n})</span></span>
@@ -266,6 +266,7 @@ async function api(path,method,body){
  if(!r.ok)throw new Error((await r.text()).slice(0,200));
  const t=await r.text();return t?JSON.parse(t):[];}
 const q=(subject,source,attempt)=>`subject=eq.${encodeURIComponent(subject)}&source_type=eq.${encodeURIComponent(source)}${attempt?'&attempt=eq.'+encodeURIComponent(attempt):'&attempt=is.null'}`;
+window.setBatchPublished=async(gi,value)=>{const [k,items]=groups()[gi];if(!confirm((value==="true"?"Publish":"Unpublish")+" "+items.length+" questions?"))return;try{await api(idsQ(items)+"&select=id","PATCH",{published:value==="true"});$('histMsg').textContent="✅ Status updated";loadHistory();}catch(e){$('histMsg').textContent="❌ "+e.message;}};
 window.deleteBatch=async gi=>{const [k,items]=groups()[gi];const [subject,source,attempt]=k.split('|');
  if(!confirm(`${subject} ${source} ki poori PDF delete kar du?`))return;
  try{await api(idsQ(items),'DELETE');$('histMsg').textContent='✅ Poori PDF delete ho gayi';loadHistory();}
