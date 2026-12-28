@@ -45,19 +45,30 @@ const paras=s=>{const lines=cleanText(s).split(/\n+/).map(x=>x.trim()).filter(x=
 function srcOf(i){const v=String(i.source_type||i.source||i.type||'').toUpperCase();
  if(v.includes('RTP'))return'RTP';if(v.includes('MTP'))return'MTP';if(v.includes('PYQ'))return'PYQ';
  if(v.includes('STUDY')||v.includes('SM')||v.includes('MODULE'))return'Study Material';return'';}
+
+const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+function subjMatch(row,sub){const v=norm(row.subject);
+ if(sub.db==='Law')return v.includes('law');
+ if(sub.db==='Costing')return v.includes('cost');
+ if(sub.db==='Auditing')return v.includes('audit');
+ if(sub.db==='Taxation')return v.includes('tax');
+ if(sub.db==='FM-SM')return v.includes('financial')||v.includes('strategic')||v==='fm sm'||v==='fm'||v==='sm';
+ if(sub.db==='Advanced Accounting')return v.includes('account');
+ return v===norm(sub.db);}
+const chapMatch=(row,ch)=>norm(row.chapter)===norm(ch);
 const out=document.getElementById('out'),crumb=document.getElementById('crumb'),status=document.getElementById('status');
 function showSubjects(){curSubject=null;curChapter=null;crumb.textContent='Subject select karo';
  out.innerHTML='<div class="grid">'+SUBJECTS.map((s,idx)=>{
-  const n=ROWS.filter(r=>r.subject===s.db).length;
+  const n=ROWS.filter(r=>subjMatch(r,s)).length;
   return `<div class="scard" onclick="showChapters(${idx})"><h3>${esc(s.name)}</h3><div class="count">${n} questions</div><div class="sub">${s.chapters.length} chapters</div></div>`;}).join('')+'</div>';}
 function showChapters(idx){curSubject=SUBJECTS[idx];curChapter=null;crumb.textContent=curSubject.name+' › Chapter select karo';
  out.innerHTML='<button class="back" onclick="showSubjects()">← Subjects</button><div class="grid">'+
- curSubject.chapters.map((ch,i)=>{const n=ROWS.filter(r=>r.subject===curSubject.db&&r.chapter===ch).length;
+ [...curSubject.chapters,...new Set(ROWS.filter(r=>subjMatch(r,curSubject)&&!curSubject.chapters.some(c=>chapMatch(r,c))).map(r=>r.chapter).filter(Boolean))].map((ch,i)=>{const n=ROWS.filter(r=>subjMatch(r,curSubject)&&chapMatch(r,ch)).length;
   return `<div class="scard" onclick="showQuestions(${i})"><span class="num">${i+1}</span><h3>${esc(ch)}</h3><div class="count">${n} questions</div></div>`;}).join('')+'</div>';}
-function showQuestions(i){curChapter=curSubject.chapters[i];curFilter='All';renderQuestions();}
+function showQuestions(i){curChapter=[...curSubject.chapters,...new Set(ROWS.filter(r=>subjMatch(r,curSubject)&&!curSubject.chapters.some(c=>chapMatch(r,c))).map(r=>r.chapter).filter(Boolean))][i];curFilter='All';renderQuestions();}
 function setFilter(f){curFilter=f;renderQuestions();}
 function renderQuestions(){crumb.textContent=curSubject.name+' › '+curChapter;
- let items=ROWS.filter(r=>r.subject===curSubject.db&&r.chapter===curChapter);
+ let items=ROWS.filter(r=>subjMatch(r,curSubject)&&chapMatch(r,curChapter));
  if(curFilter!=='All')items=items.filter(r=>srcOf(r)===curFilter);
  items.sort((a,b)=>a.question_no-b.question_no||String(a.sub).localeCompare(String(b.sub)));
  out.innerHTML='<button class="back" onclick="showChapters('+SUBJECTS.indexOf(curSubject)+')">← Chapters</button>'+
