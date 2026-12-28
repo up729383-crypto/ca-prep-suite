@@ -259,24 +259,37 @@ function render(){
 window.setChapter=(idx,v)=>{RESULT[idx].chapter=v;};
 $('source').onchange=render;
 function applyManual(){
- const chapters=curSub().chapters;let done=[],fail=[];
- const raw=$('manual').value.replace(/\\(part\\s*[ivx\\d]+\\)/gi,' ');
- const entries=raw.split(/[,;\\n]+/).map(x=>x.trim()).filter(Boolean);
- const re=/^(?:q\\s*)?(\\d+)\\s*\\(?\\s*(a_or|b_or|c_or|d_or|e_or|or|[a-e])\\s*\\)?\\s*(or)?\\s*[-:=]?\\s*(?:chapter\\s*)?(\\d{1,2})$/i;
+ const chapters=curSub().chapters;
+ const done=[],fail=[];
+ const raw=$('manual').value.replace(/\(part\s*[ivx\d]+\)/gi,' ');
+ const entries=raw.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
+ const re=/^(?:q\s*)?(\d+)\s*(?:\(\s*)?([a-e](?:_or)?|or)?(?:\s*\))?\s*(or)?\s*[-:=]?\s*(?:chapter\s*)?(\d{1,2})$/i;
  for(const entry of entries){
   const m=entry.match(re);
   if(!m){fail.push(entry);continue;}
-  const token=m[2].toLowerCase();
-  const isOr=token.endsWith('_or')||token==='or'||!!m[3];
-  const chapterNo=+m[4],ch=chapters[chapterNo-1];
-  const sub=token.endsWith('_or')?token:(token==='or'?null:(isOr?token+'_or':token));
-  const item=RESULT.find(i=>i.question_no===+m[1]&&(sub?i.sub===sub:/_or$/.test(i.sub)));
-  if(!ch||!item){fail.push(entry);continue;}
-  item.chapter=ch;done.push(`Q${m[1]}(${isOr?'OR '+item.sub.replace('_or',''):item.sub}) → ${chapterNo}`);
+  const qNo=+m[1],token=(m[2]||'').toLowerCase(),hasOr=!!m[3];
+  const chapterNo=+m[4],chapter=chapters[chapterNo-1];
+  const questionItems=RESULT.filter(item=>item.question_no===qNo);
+  let targetSub;
+  if(token==='or'||hasOr){
+   targetSub=token.endsWith('_or')?token:(/^[a-e]$/.test(token)?token+'_or':null);
+  }else{
+   targetSub=token||'main';
+  }
+  let matches=targetSub
+   ?questionItems.filter(item=>item.sub===targetSub)
+   :questionItems.filter(item=>/_or$/.test(item.sub));
+  if(!chapter){fail.push(entry+' (chapter number '+chapterNo+' list mein nahi hai)');continue;}
+  if(matches.length!==1){
+   fail.push(entry+(matches.length>1?' (OR part ambiguous; 6c OR 3 format use karein)':' (question/part nahi mila)'));
+   continue;
+  }
+  matches[0].chapter=chapter;
+  done.push('Q'+qNo+' ('+matches[0].sub+') → Chapter '+chapterNo);
  }
  if(!entries.length)fail.push('format samajh nahi aaya');
  render();
- $('manualMsg').textContent=(done.length?'✅ '+done.join(', '):'')+(fail.length?' ❌ Check: '+fail.join(', '):'');
+ $('manualMsg').textContent=(done.length?'✅ '+done.join('; '):'')+(fail.length?' ❌ Check: '+fail.join('; '):'');
 }
 $('apply').onclick=applyManual;
 $('manual').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();applyManual();}});
