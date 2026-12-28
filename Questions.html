@@ -40,8 +40,12 @@ const cleanText=s=>{let t=String(s||'').trim();try{const j=JSON.parse(t);if(Arra
  return t.replace(/\*\*/g,'').replace(/^\[\s*"/,'').replace(/"\s*\]$/,'').replace(/"\s*,\s*"/g,'\n').replace(/\\n/g,'\n').replace(/\\"/g,'"');};
 const paras=s=>{const lines=cleanText(s).split(/\n+/).map(x=>x.trim()).filter(x=>x&&!/^[Il|]$/.test(x));
  const starter=/^(As per |In the situation|Therefore,|Hence,|So, |Original |Contracted |Actual |Premature |Reduction of|\d\.\s|\([a-z]\)\s|\(\d+\)\s|•)/;
- const ps=[];let cur='';for(const l of lines){if(cur&&starter.test(l)){ps.push(cur);cur=l;}else cur=cur?cur+' '+l:l;}
- if(cur)ps.push(cur);return ps.map(x=>'<p>'+esc(x.replace(/\s+/g,' '))+'</p>').join('');};
+ const ps=[];let cur='';for(const l of lines){if(cur&&(starter.test(l)||l.includes('|'))){ps.push(cur);cur=l;}else cur=cur?cur+' '+l:l;}
+ if(cur)ps.push(cur);return ps.map(x=>{
+  if(x.includes('|')){const cells=x.split('|').map(c=>c.trim());
+   const cols=cells.length===3?'44px 1fr 2fr':'repeat('+cells.length+',1fr)';
+   return '<div style="display:grid;grid-template-columns:'+cols+';gap:10px;border:1px solid #26315e;padding:8px 10px;margin:6px 0;border-radius:8px">'+cells.map(c=>'<div>'+esc(c.replace(/\s+/g,' '))+'</div>').join('')+'</div>';}
+  return '<p>'+esc(x.replace(/\s+/g,' '))+'</p>';}).join('');};
 function srcOf(i){const v=String(i.source_type||i.source||i.type||'').toUpperCase();
  if(v.includes('RTP'))return'RTP';if(v.includes('MTP'))return'MTP';if(v.includes('PYQ'))return'PYQ';
  if(v.includes('STUDY')||v.includes('SM')||v.includes('MODULE'))return'Study Material';return'';}
