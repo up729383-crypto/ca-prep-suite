@@ -57,6 +57,8 @@ const SUBJECTS=[
 ];
 const SB_URL='https://xrkzpwxioutcsablevrw.supabase.co';
 const SB_KEY='sb_publishable_2HBUM7YENPaetD5iOgcvXQ_fxJOKoYn';
+const H={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
+const $=id=>document.getElementById(id);
 let ACCESS_TOKEN=null, ADMIN_USER=null;
 let RESULT=[];
 document.body.classList.add('admin-locked');
@@ -85,9 +87,6 @@ $('adminLogin').onclick=async()=>{
 (async()=>{try{const raw=sessionStorage.getItem('ca_admin_session');if(raw)await acceptSession(JSON.parse(raw));}catch(e){sessionStorage.removeItem('ca_admin_session');}})();
 $('adminLogin').addEventListener('click',async()=>{ /* session persisted only after role verification */ });
 $('adminLogout').onclick=()=>{sessionStorage.removeItem('ca_admin_session');ACCESS_TOKEN=null;ADMIN_USER=null;H.Authorization='Bearer '+SB_KEY;document.body.classList.add('admin-locked');$('adminLogin').style.display='inline-block';$('adminLogout').style.display='none';$('authMsg').textContent='Logged out';$('history').innerHTML='';};
-const H={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
-
-const $=id=>document.getElementById(id);
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('subject').innerHTML=SUBJECTS.map(s=>`<option value="${s.db}">${s.name}</option>`).join('');
 $('subject').value='Law';
