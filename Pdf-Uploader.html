@@ -14,14 +14,22 @@ h3{margin:0 0 10px}.tag{font-size:11px;letter-spacing:1.5px;color:#9fb0d8;font-w
 .a{border-top:1px solid #26315e;margin-top:14px;padding-top:14px}p{line-height:1.7;margin:0 0 12px;text-align:justify}
 .chip{display:inline-block;background:#26315e;border-radius:20px;padding:3px 10px;font-size:12px;margin-left:8px}
 textarea{width:100%;min-height:90px;padding:12px;border-radius:10px;border:1px solid #33427a;background:#151e3d;color:#fff;font-size:14px}
-</style></head><body><div class="wrap">
-<h1>PDF Upload — Questions Separate + Manual Chapter</h1><p class="sub">✅ Table Fix v5</p>
+.admin-locked #adminTools{display:none}#adminGate{border-color:#6d5cff}</style></head><body><div class="wrap">
+<h1>PDF Upload — Questions Separate + Manual Chapter</h1>
+<div class="card" id="adminGate" style="max-width:520px;margin:18px auto">
+ <h3>Admin Login</h3><p class="sub">Sirf authorized Supabase admin account se sign in karein.</p>
+ <div class="row"><input id="adminEmail" type="email" autocomplete="username" placeholder="Admin email" style="flex:1;min-width:180px">
+ <input id="adminPassword" type="password" autocomplete="current-password" placeholder="Password" style="flex:1;min-width:180px"></div>
+ <div class="row"><button id="adminLogin">Login</button><button id="adminLogout" style="display:none;background:#33427a">Logout</button><span id="authMsg" class="sub"></span></div>
+</div>
+<div id="adminTools">
+<p class="sub">✅ Table Fix v5</p>
 <div class="sub">PDF daalo, question/answer alag hoga, chapter tum manually doge, source select karke Save karoge to sab users ko dikhega.</div>
 <div class="row">
 <label>Subject</label><select id="subject"></select>
 <label>Attempt</label><input id="attempt" placeholder="May 2026" style="width:130px">
 <label>Source</label><select id="source"><option>RTP</option><option>MTP</option><option>PYQ</option><option>Study Material</option></select>
-<label><input type="checkbox" id="replace" checked> Save pe purane same Subject+Source wale hata do (duplicate rokne ke liye)</label>
+<span class="sub">Har upload alag batch banega. Purane batches History se alag manage karein.</span>
 </div>
 <div id="drop">📄 PDF yahan drag karo ya click karke select karo<input type="file" id="file" accept="application/pdf" multiple hidden></div>
 <div id="status"></div>
@@ -32,13 +40,12 @@ textarea{width:100%;min-height:90px;padding:12px;border-radius:10px;border:1px s
 <div id="chapterList" class="sub" style="line-height:1.9"></div></div>
 <div class="row"><button id="save" disabled>💾 Save to Website (sab users ko dikhega)</button>
 <button id="download" disabled>Result Download (JSON)</button><span id="saveMsg" style="font-size:14px;color:#7ee2a8"></span></div>
-<div class="card" style="margin-top:18px"><div class="tag">🗂️ UPLOAD HISTORY — saved PDFs delete / edit karo</div>
+<div class="card" style="margin-top:18px"><div class="tag">🗂️ UPLOAD HISTORY — saved Q&A batches edit / delete karo</div>
 <div class="row"><button id="histBtn">History Load Karo</button><span id="histMsg" class="sub"></span></div>
 <div id="history"></div></div>
-<div id="out"></div></div>
+<div id="out"></div></div></div>
 <script type="module">
-import * as pdfjs from 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.min.mjs';
-pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.worker.min.mjs';
+// Load PDF.js only when a PDF is actually selected. Admin login must not depend on this CDN.
 const SUBJECTS=[
  {db:'Advanced Accounting',name:'Advanced Accounting',chapters:["Introduction to Accounting Standards","Framework for Preparation and Presentation of Financial Statements","Applicability of Accounting Standards","Presentation and Disclosures based Accounting Standards","Assets based Accounting Standards","Liabilities based Accounting Standards","Accounting Standards on Items Impacting Financial Statements","Buy-Back of Securities","Amalgamation","Internal Reconstruction","Liquidation","Financial Statements of Banking Companies","NBFCs","Consolidated Financial Statements","Accounting and Technology"]},
  {db:'Law',name:'Corporate and Other Laws',chapters:["Preliminary","Incorporation of Company and Matters Incidental Thereto","Prospectus and Allotment of Securities","Share Capital and Debentures","Acceptance of Deposits by Companies","Registration of Charges","Management & Administration","Declaration and Payment of Dividend","Accounts of Companies","Audit and Auditors","Companies Incorporated Outside India","The Limited Liability Partnership Act, 2008","The General Clauses Act, 1897","Interpretation of Statutes","The Foreign Exchange Management Act, 1999"]},
@@ -49,8 +56,35 @@ const SUBJECTS=[
 ];
 const SB_URL='https://xrkzpwxioutcsablevrw.supabase.co';
 const SB_KEY='sb_publishable_2HBUM7YENPaetD5iOgcvXQ_fxJOKoYn';
-let RESULT=[];
+const H={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
 const $=id=>document.getElementById(id);
+let ACCESS_TOKEN=null, ADMIN_USER=null;
+let RESULT=[];
+document.body.classList.add('admin-locked');
+const authHeaders=()=>({'apikey':SB_KEY,'Authorization':'Bearer '+(ACCESS_TOKEN||SB_KEY),'Content-Type':'application/json'});
+async function acceptSession(session){
+ if(!session?.access_token)throw new Error('Login session nahi mila.');
+ const r=await fetch(SB_URL+'/auth/v1/user',{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+session.access_token}});
+ if(!r.ok)throw new Error('Supabase user verify nahi hua.');
+ const u=await r.json();
+ if(u?.app_metadata?.role!=='admin')throw new Error('Is account ko admin role nahi mila. Supabase Dashboard me user ke app_metadata.role ko admin set karein.');
+ ACCESS_TOKEN=session.access_token;ADMIN_USER=u;sessionStorage.setItem('ca_admin_session',JSON.stringify(session));
+ H.Authorization='Bearer '+ACCESS_TOKEN;
+ document.body.classList.remove('admin-locked');
+ $('authMsg').textContent='Signed in: '+(u.email||'Admin');
+ $('adminLogin').style.display='none';$('adminLogout').style.display='inline-block';
+ $('adminPassword').value='';
+}
+$('adminLogin').onclick=async()=>{
+ $('authMsg').textContent='Login ho raha hai...';
+ try{
+  const r=await fetch(SB_URL+'/auth/v1/token?grant_type=password',{method:'POST',headers:{'apikey':SB_KEY,'Content-Type':'application/json'},body:JSON.stringify({email:$('adminEmail').value.trim(),password:$('adminPassword').value})});
+  const data=await r.json();if(!r.ok)throw new Error(data.msg||data.message||data.error_description||'Login failed');
+  await acceptSession(data);
+ }catch(e){$('authMsg').textContent='❌ '+e.message;}
+};
+(async()=>{try{const raw=sessionStorage.getItem('ca_admin_session');if(raw)await acceptSession(JSON.parse(raw));}catch(e){sessionStorage.removeItem('ca_admin_session');}})();
+$('adminLogout').onclick=()=>{sessionStorage.removeItem('ca_admin_session');ACCESS_TOKEN=null;ADMIN_USER=null;H.Authorization='Bearer '+SB_KEY;document.body.classList.add('admin-locked');$('adminLogin').style.display='inline-block';$('adminLogout').style.display='none';$('authMsg').textContent='Logged out';$('history').innerHTML='';};
 const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 $('subject').innerHTML=SUBJECTS.map(s=>`<option value="${s.db}">${s.name}</option>`).join('');
 $('subject').value='Law';
@@ -64,6 +98,8 @@ drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over');handle([...e.dataTransfer.files])};
 file.onchange=()=>handle([...file.files]);
 async function extractText(f){
+ const pdfjs=await import('https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.min.mjs');
+ pdfjs.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@4.2.67/build/pdf.worker.min.mjs';
  const pdf=await pdfjs.getDocument({data:await f.arrayBuffer()}).promise;let lines=[];
  let table=null,row=null;
  const flush=()=>{if(row)lines.push([row.a,row.b,row.c].map(x=>x.trim()).join(' | '));row=null;};
@@ -77,7 +113,7 @@ async function extractText(f){
    if(/SUGGESTED ANSWER/.test(raw)&&raw===raw.toUpperCase())return;
    if(/INTERMEDIATE EXAMINATION/.test(raw)&&raw===raw.toUpperCase())return;
    if(/^(CORPORATE AND OTHER LAWS|ADVANCED ACCOUNTING|TAXATION|COST AND MANAGEMENT ACCOUNTING|AUDITING AND ETHICS)$/.test(raw))return;
-   if(/^\d{1,3}$/.test(raw)&&!table)return;
+   if(/^\d{1,3}$/.test(raw)&&!table&&(Number(y)<150||Number(y)>680))return;
    if(raw==='S.')return;
    // table header detect
    const pItem=its.find(i=>/Particulars/.test(i.str));
@@ -125,50 +161,95 @@ function clean(lines){const out=[];
   if(/SUGGESTED ANSWERS/.test(l)&&l===l.toUpperCase()){if(/^\d+$/.test(lines[i+1]||''))i++;continue;}
   if(/INTERMEDIATE EXAMINATION/.test(l)&&l===l.toUpperCase())continue;
   if(/^(CORPORATE AND OTHER LAWS|ADVANCED ACCOUNTING|TAXATION|COST AND MANAGEMENT ACCOUNTING|AUDITING AND ETHICS|FINANCIAL MANAGEMENT AND STRATEGIC MANAGEMENT|FM & SM)$/.test(l.trim()))continue;
-  if(/^\d{1,3}$/.test(l.trim()))continue;
   if(/^\[PDF page/.test(l))continue;
   let ll=l.replace(/\u0002/g,'-').replace(/\(\s*([a-e])\s*\)/g,'($1)');
   ll=ll.replace(/^(S\. No\.)\s+(Particulars.*?)\s+(Legal Provision)$/,'$1 | $2 | $3');
   out.push(ll);}
  return out;}
-function splitSubs(lines){const parts={};let cur=null;
- const order=s=>'abcde'.indexOf(s);
- for(const l of lines){
-  if(l==='OR'){cur='a_or';parts[cur]=parts[cur]||[];parts[cur].push(l);continue;}
-  const m=l.match(/^\(\s*([a-e])\s*\)\s/);
-  if(m&&(!cur||order(m[1])>order(cur==='a_or'?'a':cur)||/Alternate/.test(l))){
-   cur=/Alternate/.test(l)?'a_or':m[1];parts[cur]=parts[cur]||[];}
+function splitSubs(lines){
+ const parts={};let cur=null,first=-1;
+ const subRe=/^\(\s*([a-e])\s*\)(?:\s+|$)/;
+ for(let i=0;i<lines.length;i++){if(subRe.test(lines[i])){first=i;break;}}
+ const preamble=first>0?lines.slice(0,first):[];
+ if(first<0){const body=lines.filter(x=>x.trim());if(body.length)parts.main=body;return parts;}
+ let lastSub=null,pendingOr=false;
+ for(const l of lines.slice(first)){
+  if(/^\s*OR\s*$/i.test(l)){
+   if(lastSub){
+    cur=lastSub+'_or';
+    parts[cur]=parts[cur]||[];
+    parts[cur].push(l);
+   }
+   pendingOr=true;
+   continue;
+  }
+  const m=l.match(subRe);
+  if(m){
+   const label=m[1];
+   cur=(pendingOr&&label===lastSub)?label+'_or':label;
+   pendingOr=false;
+   lastSub=label;
+   parts[cur]=parts[cur]||[];
+   parts[cur].push(l);
+   continue;
+  }
   if(cur)parts[cur].push(l);
  }
- return parts;}
+ // Common question/answer instructions before (a), (b), etc. are retained with each part.
+ Object.keys(parts).forEach(k=>{if(preamble.length)parts[k]=[...preamble,...parts[k]];});
+ return parts;
+}
+let PARSE_WARNINGS=[];
 function splitQA(lines){
- let start=lines.findIndex(l=>/Part II/.test(l)&&/Descriptive/.test(l));
- if(start>=0)lines=lines.slice(start+1);
+ const start=lines.findIndex(l=>/Part II/.test(l)&&/Descriptive/.test(l));
+ if(start>=0){
+  if(lines.slice(0,start).some(l=>/Part I/.test(l)))PARSE_WARNINGS.push('Part I MCQs/answer key is present but this parser currently extracts only Part II descriptive Q&A.');
+  lines=lines.slice(start+1);
+ }else PARSE_WARNINGS.push('Part II Descriptive marker nahi mila; is PDF ka extraction scope manually verify karein.');
  const blocks=[];let cur=null;
  for(const l of lines){
-  const q=l.match(/^Question (\d+)$/);
+  const q=l.match(/^Question\s+(\d+)$/i);
   if(q){cur={type:'Q',no:+q[1],lines:[]};blocks.push(cur);}
-  else if(/^Answer$/.test(l)){cur={type:'A',lines:[]};blocks.push(cur);}
+  else if(/^Answer$/i.test(l.trim())){cur={type:'A',lines:[]};blocks.push(cur);}
   else if(cur)cur.lines.push(l);
  }
  const items=[];
- for(let i=0;i<blocks.length;i+=2){const Q=blocks[i],A=blocks[i+1];if(!Q||!A)continue;
+ for(let i=0;i<blocks.length;i+=2){
+  const Q=blocks[i],A=blocks[i+1];
+  if(!Q||!A){PARSE_WARNINGS.push(Q?'Q'+Q.no+': answer block nahi mila.':'Extra answer block mila, matching question nahi mila.');continue;}
+  if(Q.type!=='Q'||A.type!=='A'){
+   PARSE_WARNINGS.push('Question/Answer sequence mismatch near '+(Q.no?'Q'+Q.no:'unknown block')+'; review required.');continue;
+  }
   const qp=splitSubs(Q.lines),ap=splitSubs(A.lines);
-  ['a','b','c','d','e','a_or'].forEach(s=>{
-   if(qp[s]&&ap[s])items.push({question_no:Q.no,sub:s,question:qp[s].join('\n'),answer:ap[s].join('\n'),chapter:''});});
+  const keys=['a','b','c','d','e','a_or','b_or','c_or','d_or','e_or','main'];
+  let matched=0;
+  keys.forEach(k=>{
+   if(qp[k]&&ap[k]){
+    items.push({question_no:Q.no,sub:k,question:qp[k].join('\n'),answer:ap[k].join('\n'),chapter:''});matched++;
+   }else if(qp[k]||ap[k]){
+    PARSE_WARNINGS.push('Q'+Q.no+' ('+k+'): question ya answer ka matching part nahi mila; auto-pair nahi kiya.');
+   }
+  });
+  if(!matched)PARSE_WARNINGS.push('Q'+Q.no+': koi matched question-answer part extract nahi hua.');
  }
- return items;}
-async function handle(files){RESULT=[];$('out').innerHTML='';$('status').textContent='';
+ return items;
+}
+async function handle(files){RESULT=[];PARSE_WARNINGS=[];$('out').innerHTML='';$('status').textContent='';
  for(const f of files){$('status').textContent+=`\n⏳ ${f.name} process ho raha hai...`;
-  const items=splitQA(clean(await extractText(f)));
-  RESULT.push(...items);
-  $('status').textContent+=`\n✅ ${f.name}: ${items.length} sub-questions mile`;}
+  try{
+   const items=splitQA(clean(await extractText(f)));
+   RESULT.push(...items);
+   $('status').textContent+=`\n✅ ${f.name}: ${items.length} Q&A parts extract hue`;
+  }catch(e){PARSE_WARNINGS.push(f.name+': PDF read error — '+e.message);$('status').textContent+='\n❌ '+f.name+': '+e.message;}
+ }
+ if(PARSE_WARNINGS.length)$('status').textContent+='\n⚠️ REVIEW REQUIRED ('+PARSE_WARNINGS.length+'):\n• '+PARSE_WARNINGS.join('\n• ');
+ else $('status').textContent+='\n✅ Parser warnings nahi mile. Phir bhi PDF se manually compare karein.';
  render();}
 function paras(t){return String(t||'').split(/\n+/).filter(Boolean).map(p=>`<p>${esc(p)}</p>`).join('');}
 function render(){
  $('save').disabled=!RESULT.length;$('download').disabled=!RESULT.length;
  const chapters=curSub().chapters;
- $('out').innerHTML=RESULT.map((i,idx)=>`<div class="card"><h3>Question ${i.question_no} (${i.sub==='a_or'?'OR a':i.sub})<span class="chip">${esc($('source').value)}</span></h3>
+ $('out').innerHTML=RESULT.map((i,idx)=>`<div class="card"><h3>Question ${i.question_no} (${i.sub.endsWith('_or')?'OR '+i.sub[0]:i.sub})<span class="chip">${esc($('source').value)}</span></h3>
  <div class="row"><label>Chapter</label><select onchange="setChapter(${idx},this.value)">
  <option value="">— chapter select karo —</option>
  ${chapters.map((c,ci)=>`<option value="${esc(c)}" ${i.chapter===c?'selected':''}>${ci+1}. ${esc(c)}</option>`).join('')}
@@ -179,21 +260,37 @@ function render(){
 window.setChapter=(idx,v)=>{RESULT[idx].chapter=v;};
 $('source').onchange=render;
 function applyManual(){
- const chapters=curSub().chapters;let done=[],fail=[];
- let raw=$('manual').value.replace(/\(part\s*[ivx\d]+\)/gi,' ');
- const re=/(?:q\s*)?(\d+)\s*\(?\s*(or|[a-e])\s*\)?\s*(or)?\s*[-:=]?\s*(?:chapter\s*)?(\d{1,2})/gi;
- let m,found=false;
- while((m=re.exec(raw))!==null){found=true;
-  const isOr=m[2].toLowerCase()==='or'||!!m[3];
-  const sub=isOr?'a_or':m[2].toLowerCase();
-  const ch=chapters[+m[4]-1];
-  const item=RESULT.find(i=>i.question_no===+m[1]&&i.sub===sub);
-  if(!ch||!item){fail.push(m[0].trim());continue;}
-  item.chapter=ch;done.push(`Q${m[1]}(${isOr?'OR':sub}) → ${m[4]}`);
+ const chapters=curSub().chapters;
+ const done=[],fail=[];
+ const raw=$('manual').value.replace(/\(part\s*[ivx\d]+\)/gi,' ');
+ const entries=raw.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean);
+ const re=/^(?:q\s*)?(\d+)\s*(?:\(\s*)?([a-e](?:_or)?|or)?(?:\s*\))?\s*(or)?\s*[-:=]?\s*(?:chapter\s*)?(\d{1,2})$/i;
+ for(const entry of entries){
+  const m=entry.match(re);
+  if(!m){fail.push(entry);continue;}
+  const qNo=+m[1],token=(m[2]||'').toLowerCase(),hasOr=!!m[3];
+  const chapterNo=+m[4],chapter=chapters[chapterNo-1];
+  const questionItems=RESULT.filter(item=>item.question_no===qNo);
+  let targetSub;
+  if(token==='or'||hasOr){
+   targetSub=token.endsWith('_or')?token:(/^[a-e]$/.test(token)?token+'_or':null);
+  }else{
+   targetSub=token||'main';
+  }
+  let matches=targetSub
+   ?questionItems.filter(item=>item.sub===targetSub)
+   :questionItems.filter(item=>/_or$/.test(item.sub));
+  if(!chapter){fail.push(entry+' (chapter number '+chapterNo+' list mein nahi hai)');continue;}
+  if(matches.length!==1){
+   fail.push(entry+(matches.length>1?' (OR part ambiguous; 6c OR 3 format use karein)':' (question/part nahi mila)'));
+   continue;
+  }
+  matches[0].chapter=chapter;
+  done.push('Q'+qNo+' ('+matches[0].sub+') → Chapter '+chapterNo);
  }
- if(!found)fail.push('format samajh nahi aaya');
+ if(!entries.length)fail.push('format samajh nahi aaya');
  render();
- $('manualMsg').textContent=(done.length?'✅ '+done.join(', '):'')+(fail.length?' ❌ '+fail.join(', '):'');
+ $('manualMsg').textContent=(done.length?'✅ '+done.join('; '):'')+(fail.length?' ❌ Check: '+fail.join('; '):'');
 }
 $('apply').onclick=applyManual;
 $('manual').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();applyManual();}});
@@ -204,15 +301,12 @@ $('save').onclick=async()=>{
  const missing=RESULT.filter(i=>!i.chapter);
  if(missing.length){const m='⚠️ Pehle sabko chapter do. Bina chapter: '+missing.map(i=>'Q'+i.question_no+'('+i.sub+')').join(', ');$('status').textContent=m;$('saveMsg').textContent=m;$('saveMsg').style.color='#ff9c9c';return;}
  const subject=$('subject').value,source=$('source').value;
-  const headers={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
+  const headers=authHeaders();
  $('save').disabled=true;$('status').textContent='⏳ Save ho raha hai...';
  try{
-  if($('replace').checked){
-   const att=$('attempt').value.trim();const d=await fetch(`${SB_URL}/rest/v1/qa_items?subject=eq.${encodeURIComponent(subject)}&source_type=eq.${encodeURIComponent(source)}${att?'&attempt=eq.'+encodeURIComponent(att):''}`,{method:'DELETE',headers});
-   if(!d.ok)throw new Error((await d.text()).slice(0,250));
-  }
   const attempt=$('attempt').value.trim();
-  const rows=RESULT.map(i=>{const mm=(i.question+' '+i.answer).match(/\((\d+)\s*Marks?\)/i);return {subject,chapter:i.chapter,question_no:i.question_no,sub:i.sub,question:i.question,answer:i.answer,source_type:source,attempt:attempt||null,marks:mm?+mm[1]:null};});
+  const batchId=crypto.randomUUID();
+  const rows=RESULT.map(i=>{const mm=(i.question+' '+i.answer).match(/\((\d+)\s*Marks?\)/i);return {subject,chapter:i.chapter,question_no:i.question_no,sub:i.sub,question:i.question,answer:i.answer,source_type:source,attempt:attempt||null,batch_id:batchId,marks:mm?+mm[1]:null,published:false};});
   const r=await fetch(SB_URL+'/rest/v1/qa_items',{method:'POST',headers:{...headers,'Prefer':'return=minimal'},body:JSON.stringify(rows)});
   if(!r.ok)throw new Error((await r.text()).slice(0,250));
   const m=`✅ ${rows.length} questions save ho gaye (${subject} • ${source}).`;$('status').textContent=m;$('saveMsg').textContent=m;$('saveMsg').style.color='#7ee2a8';
@@ -220,24 +314,26 @@ $('save').onclick=async()=>{
  $('save').disabled=false;
 };
 
-const H={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json'};
 let HIST=[];
 async function loadHistory(){
+ if(!ACCESS_TOKEN){$('histMsg').textContent='Admin login required';return;}
  $('histMsg').textContent='⏳ Load ho raha hai...';
- try{const r=await fetch(SB_URL+'/rest/v1/qa_items?select=id,subject,chapter,source_type,attempt,marks,question_no,sub&order=subject,source_type,chapter',{headers:H});
+ try{const r=await fetch(SB_URL+'/rest/v1/qa_items?select=id,subject,chapter,source_type,attempt,marks,question_no,sub,published,batch_id&order=subject,source_type,chapter',{headers:authHeaders()});
   if(!r.ok)throw new Error((await r.text()).slice(0,200));
   HIST=await r.json();renderHistory();
   $('histMsg').textContent=HIST.length+' questions saved hain';
  }catch(e){$('histMsg').textContent='❌ '+e.message;}
 }
-function groups(){const batches=[];
+function groups(){const batches=[],legacy=[];
  [...HIST].sort((a,b)=>(a.id||0)-(b.id||0)).forEach(i=>{
-  const k=i.subject+'|'+(i.source_type||'Bina Source')+'|'+(i.attempt||'');
+  const base=i.subject+'|'+(i.source_type||'Bina Source')+'|'+(i.attempt||'');
+  if(i.batch_id){const k=base+'|batch:'+i.batch_id;let b=batches.find(x=>x.k===k);if(!b){b={k,items:[]};batches.push(b);}b.items.push(i);return;}
   const sig=i.question_no+'-'+i.sub;
-  let b=batches.find(x=>x.k===k&&!x.sigs.has(sig));
-  if(!b){b={k,items:[],sigs:new Set()};batches.push(b);}
-  b.items.push(i);b.sigs.add(sig);});
- return batches.map(b=>[b.k,b.items]);}
+  let b=legacy.find(x=>x.k===base&&!x.sigs.has(sig));
+  if(!b){b={k:base+'|legacy:'+legacy.length,items:[],sigs:new Set()};legacy.push(b);}
+  b.items.push(i);b.sigs.add(sig);
+ });
+ return batches.concat(legacy).map(b=>[b.k,b.items]);}
 const idsQ=items=>'id=in.('+items.map(i=>i.id).join(',')+')';
 function renderHistory(){
  const sources=['RTP','MTP','PYQ','Study Material'];
@@ -246,13 +342,13 @@ function renderHistory(){
   const chs={};items.forEach(i=>{(chs[i.chapter]=(chs[i.chapter]||0)+1);});
   const subObj=SUBJECTS.find(x=>x.db===subject);
   return `<div class="card" style="background:#0f1730">
-   <h3>${esc(subject)} <span class="chip">${esc(source)}</span>${attempt?'<span class="chip">'+esc(attempt)+'</span>':''} <span class="sub">${items.length} questions</span></h3>
+   <h3>${esc(subject)} <span class="chip">${esc(source)}</span><span class="chip">${items.every(i=>i.published===true)?"Published":"Unpublished"}</span>${attempt?'<span class="chip">'+esc(attempt)+'</span>':''} <span class="sub">${items.length} questions</span></h3>
    <div class="row"><label>Source badlo</label>
     <select id="src-${gi}">${sources.map(x=>`<option ${x===source?'selected':''}>${x}</option>`).join('')}</select>
     <button onclick="moveBatch(${gi})">Edit Source</button>
     <input id="att-${gi}" placeholder="May 2026" value="${esc(attempt||'')}" style="width:120px">
-    <button onclick="editAttempt(${gi})">Edit Attempt</button>
-    <button style="background:#c0392b" onclick="deleteBatch(${gi})">🗑️ Poori PDF Delete</button></div>
+    <button onclick="editAttempt(${gi})">Edit Attempt</button><button onclick="setBatchPublished(${gi},${items.every(i=>i.published===true)? "false":"true"})">${items.every(i=>i.published===true)?"Unpublish":"Publish"}</button>
+    <button style="background:#c0392b" onclick="deleteBatch(${gi})">🗑️ Q&A Batch Delete</button></div>
    ${Object.entries(chs).map(([ch,n],ci)=>`<div class="row" style="justify-content:space-between;border-top:1px solid #26315e;padding-top:8px">
      <span style="font-size:13px">${esc(ch)} <span class="sub">(${n})</span></span>
      <span class="row" style="margin:0">
@@ -263,17 +359,21 @@ function renderHistory(){
   </div>`;}).join('')||'<p class="sub">Abhi kuch save nahi hai.</p>';
 }
 async function api(path,method,body){
- const r=await fetch(SB_URL+'/rest/v1/qa_items?'+path,{method,headers:{...H,'Prefer':'return=representation'},body:body?JSON.stringify(body):undefined});
+ if(!ACCESS_TOKEN)throw new Error('Admin login required');
+ const r=await fetch(SB_URL+'/rest/v1/qa_items?'+path,{method,headers:{...authHeaders(),'Prefer':'return=representation'},body:body?JSON.stringify(body):undefined});
  if(!r.ok)throw new Error((await r.text()).slice(0,200));
  const t=await r.text();return t?JSON.parse(t):[];}
 const q=(subject,source,attempt)=>`subject=eq.${encodeURIComponent(subject)}&source_type=eq.${encodeURIComponent(source)}${attempt?'&attempt=eq.'+encodeURIComponent(attempt):'&attempt=is.null'}`;
+window.setBatchPublished=async(gi,value)=>{const [k,items]=groups()[gi];if(!confirm((value==="true"?"Publish":"Unpublish")+" "+items.length+" questions?"))return;try{await api(idsQ(items)+"&select=id","PATCH",{published:value==="true"});$('histMsg').textContent="✅ Status updated";loadHistory();}catch(e){$('histMsg').textContent="❌ "+e.message;}};
 window.deleteBatch=async gi=>{const [k,items]=groups()[gi];const [subject,source,attempt]=k.split('|');
- if(!confirm(`${subject} ${source} ki poori PDF delete kar du?`))return;
- try{await api(idsQ(items),'DELETE');$('histMsg').textContent='✅ Poori PDF delete ho gayi';loadHistory();}
+ const pub=items.filter(i=>i.published===true).length;const draft=items.length-pub;
+ if(!confirm(`${subject} • ${source}${attempt?' • '+attempt:''}\n${items.length} Q&A entries delete hongi (${pub} published, ${draft} draft). Yeh action undo nahi hoga. Continue?`))return;
+ try{await api(idsQ(items),'DELETE');$('histMsg').textContent='✅ Q&A batch delete ho gaya';loadHistory();}
  catch(e){$('histMsg').textContent='❌ '+e.message;}};
 window.deleteChapter=async(gi,ci)=>{const [k,items]=groups()[gi];const [subject,source,attempt]=k.split('|');
  const ch=Object.keys(items.reduce((a,i)=>(a[i.chapter]=1,a),{}))[ci];
- if(!confirm(`"${ch}" chapter ke questions delete kar du?`))return;
+ const targets=items.filter(i=>i.chapter===ch);const pub=targets.filter(i=>i.published===true).length;const draft=targets.length-pub;
+ if(!confirm(`Chapter: "${ch}"\n${targets.length} Q&A entries delete hongi (${pub} published, ${draft} draft). Yeh action undo nahi hoga. Continue?`))return;
  try{await api(idsQ(items.filter(i=>i.chapter===ch)),'DELETE');
   $('histMsg').textContent='✅ Chapter delete ho gaya';loadHistory();}
  catch(e){$('histMsg').textContent='❌ '+e.message;}};
