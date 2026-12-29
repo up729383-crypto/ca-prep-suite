@@ -6478,11 +6478,12 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
  }
  async function renderResourcesPage(root){
   if(!me){root.innerHTML='<div class="fr-card"><p style="font-weight:700;color:var(--muted)">Log in to see shared resources.</p></div>';return;}
-  root.innerHTML='<div class="fr-card"><h3 style="color:var(--navy);margin:0">📚 Shared Resources</h3>'
+  root.innerHTML='<div class="fr-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="color:var(--navy);margin:0">📚 Shared Resources</h3><button class="fr-btn" id="sr2-refresh" type="button">Refresh</button></div>'
    +'<p style="font-size:12px;font-weight:600;color:var(--muted);margin-top:6px">Share links and PDFs with your friends. Only the uploader can edit the title or delete an item.</p>'
    +'<form id="sr2-link-form" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><input class="fr-input" id="sr2-title" placeholder="Title" style="flex:1;min-width:150px"><input class="fr-input" id="sr2-url" placeholder="Link https://..." style="flex:2;min-width:190px"><button class="fr-btn gold" type="submit" style="min-height:44px">Add Link</button></form>'
    +'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center"><input class="fr-input" id="sr2-pdf-title" placeholder="PDF title" style="flex:1;min-width:150px"><label class="fr-btn" style="min-height:44px;display:inline-flex;align-items:center;cursor:pointer">📄 Upload PDF<input type="file" id="sr2-pdf" accept="application/pdf" style="display:none"></label></div>'
    +'<div id="sr2-msg" style="font-size:13px;font-weight:700;color:var(--muted);min-height:18px;margin-top:8px"></div><div id="sr2-list"></div></div>';
+  root.querySelector('#sr2-refresh').onclick=function(){renderResourcesPage(root);};
   root.querySelector('#sr2-link-form').onsubmit=async function(e){
    e.preventDefault();
    var title=root.querySelector('#sr2-title').value.trim(),url=root.querySelector('#sr2-url').value.trim(),msg=root.querySelector('#sr2-msg');
@@ -6505,13 +6506,19 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    msg.textContent=r.error?r.error.message:'PDF shared ✓';
    if(!r.error)renderResourcesPage(root);
   };
-  var fr=await sb.from('friend_requests').select('from_id,to_id').eq('status','accepted').or('from_id.eq.'+me.id+',to_id.eq.'+me.id);
-  var ids=[me.id];(fr.data||[]).forEach(function(r){ids.push(r.from_id===me.id?r.to_id:r.from_id);});
   var box=root.querySelector('#sr2-list');
-  var res=await sb.from('shared_resources').select('*').in('uploader_id',ids).order('created_at',{ascending:false});
-  if(res.error){box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Shared Resources is not set up yet. Please run the setup SQL in Supabase.</p>';return;}
-  if(!res.data.length){box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Nothing shared yet. Add the first link or PDF.</p>';return;}
-  box.innerHTML='';res.data.forEach(function(r){
+  box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Loading shared resources…</p>';
+  // Always fetch the signed-in user's own uploads independently of friend data.
+  var own=await sb.from('shared_resources').select('*').eq('uploader_id',me.id).order('created_at',{ascending:false});
+  if(own.error){box.innerHTML='<p style="font-size:13px;font-weight:600;color:#b45309;margin-top:8px">Could not load your uploads: '+esc(own.error.message)+'</p>';return;}
+  var fr=await sb.from('friend_requests').select('from_id,to_id').eq('status','accepted').or('from_id.eq.'+me.id+',to_id.eq.'+me.id);
+  var friendIds=[...new Set((fr.data||[]).map(function(r){return r.from_id===me.id?r.to_id:r.from_id;}).filter(Boolean).filter(function(id){return id!==me.id;}))];
+  var shared=friendIds.length?await sb.from('shared_resources').select('*').in('uploader_id',friendIds).order('created_at',{ascending:false}):{data:[],error:null};
+  var all=(own.data||[]).concat(shared.data||[]).sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
+  if(!all.length){box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Nothing shared yet. Add the first link or PDF.</p>';return;}
+  box.innerHTML='';
+  if(shared.error)box.innerHTML='<p style="font-size:12px;font-weight:600;color:#b45309;margin:8px 0">Your uploads are shown; some friends’ uploads could not be loaded.</p>';
+  all.forEach(function(r){
    var mine=r.uploader_id===me.id;
    var row=el('<div class="fr-row"><span style="flex:1;min-width:0"><a href="'+esc(r.url)+'" target="_blank" rel="noopener" style="font-weight:800;color:var(--navy);text-decoration:none">'+(r.kind==='pdf'?'📄 ':'🔗 ')+esc(r.title)+'</a><br><span style="font-size:12px;font-weight:600;color:var(--muted)">'+esc(r.uploader_name||'')+(mine?' (you)':'')+'</span></span>'+(mine?'<button class="fr-btn" data-act="edit">Edit Title</button><button class="fr-btn" data-act="del">Delete</button>':'')+'</div>');
    if(mine){
@@ -6545,7 +6552,10 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
     if(me){if(ov)ov.remove();heartbeat();}
     else showAuth();
     var root=document.getElementById('friends-root');
-    if(root){delete root.dataset.frRendered;delete root.dataset.frBuilt;tick();}
+    if(root){delete root.dataset.frRendered;delete root.dataset.frBuilt;}
+    var resourcesRoot=document.getElementById('resources-root');
+    if(resourcesRoot)delete resourcesRoot.dataset.done;
+    tick();
     if(channel){sb.removeChannel(channel);channel=null;}
     if(me){
      channel=sb.channel('ca-live-'+Date.now())
