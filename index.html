@@ -6651,14 +6651,15 @@ function hideOldTimer(){
  });
 }
 
-var pipWin=null,pipTimer=null;
+var pipWin=null,pipTimer=null,pipWasClosed=false;
+function stopPipRefresh(){if(pipTimer){clearInterval(pipTimer);pipTimer=null;}}
 async function openPip(){
- if(!('documentPictureInPicture' in window)){alert('Floating Timer sirf Chrome / Edge laptop pe chalega.');return;}
- if(pipWin&&!pipWin.closed){pipWin.focus();return;}
- try{
-  pipWin=await documentPictureInPicture.requestWindow({width:280,height:190});
- }catch(e){alert('Popup block ho gaya. Chrome me site ke liye popups allow karke phir Floating Timer dabao.');return;}
- var d=pipWin.document;
+ if(!('documentPictureInPicture' in window)){pipWasClosed=true;render();alert('Picture-in-Picture is not supported in this browser. The in-page floating timer will remain available.');return;}
+ if(pipWin&&!pipWin.closed){try{pipWin.focus();return;}catch(e){pipWin=null;}}
+ try{pipWin=await documentPictureInPicture.requestWindow({width:280,height:190});}
+ catch(e){pipWin=null;pipWasClosed=true;render();alert('Floating window could not be opened. Your timer is still running; use the in-page floating timer to reopen it.');return;}
+ pipWasClosed=false;
+ var thisWindow=pipWin,d=thisWindow.document;
  d.title='Floating Timer';
  d.body.style.cssText='margin:0;font-family:Arial,sans-serif;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:8px';
  d.body.innerHTML='<div id="pip-subj" style="color:#E7C873;font-weight:700;font-size:14px"></div><div id="pip-time" style="font-size:42px;font-weight:800;font-variant-numeric:tabular-nums">00:00:00</div><button id="pip-btn" style="padding:8px 24px;border-radius:999px;border:1px solid #D4AF37;background:#111827;color:#E7C873;font-weight:800;cursor:pointer">Pause</button>';
@@ -6670,14 +6671,19 @@ async function openPip(){
    render();drawPip();
  };
  function drawPip(){
-   if(!pipWin||pipWin.closed){clearInterval(pipTimer);pipTimer=null;return;}
-   var cur=sess();
-   d.getElementById('pip-time').textContent=fmt(focusSecs());
-   d.getElementById('pip-subj').textContent=cur?(cur.subjectName||''):'Select subject';
-   d.getElementById('pip-btn').textContent=cur&&cur.runningSince?'Pause':'Resume';
+   if(!pipWin||pipWin!==thisWindow||thisWindow.closed){stopPipRefresh();return;}
+   var cur=sess(),time=d.getElementById('pip-time'),subj=d.getElementById('pip-subj'),btn=d.getElementById('pip-btn');
+   if(!time||!subj||!btn){stopPipRefresh();return;}
+   time.textContent=fmt(focusSecs());subj.textContent=cur?(cur.subjectName||''):'Select subject';
+   btn.textContent=cur&&cur.runningSince?'Pause':'Resume';
  }
- drawPip();clearInterval(pipTimer);pipTimer=setInterval(drawPip,500);
- pipWin.addEventListener('pagehide',function(){clearInterval(pipTimer);pipTimer=null;pipWin=null;});
+ drawPip();stopPipRefresh();pipTimer=setInterval(drawPip,500);
+ thisWindow.addEventListener('pagehide',function(){
+  if(pipWin!==thisWindow)return;
+  stopPipRefresh();pipWin=null;pipWasClosed=true;
+  // PiP closure must never pause, commit, or reset the study session.
+  render();
+ });
 }
 function build(){
  var heads=[].slice.call(document.querySelectorAll('h1,h2'));
@@ -6740,10 +6746,10 @@ function render(){
  }
  var fl=document.getElementById('ca-float-timer');
  if(!fl){fl=document.createElement('button');fl.id='ca-float-timer';fl.type='button';
-  fl.onclick=function(){var b=[].slice.call(document.querySelectorAll('button')).find(function(x){return (x.textContent||'').trim()==='Timer'});if(b)b.click();};
+  fl.onclick=function(){if(pipWasClosed||!pipWin||pipWin.closed){openPip();return;}var b=[].slice.call(document.querySelectorAll('button')).find(function(x){return (x.textContent||'').trim()==='Timer'});if(b)b.click();};
   document.body.appendChild(fl);}
  var onTimer=!!box;
- if(s&&s.runningSince&&!onTimer){fl.style.display='flex';fl.textContent=(s.runningSince?'▶ ':'❚❚ ')+(s.subjectName||'')+' · '+fmt(f);}
+ if(s&&(!onTimer||pipWasClosed)){fl.style.display='flex';fl.textContent=(s.runningSince?'▶ ':'❚❚ ')+(s.subjectName||'')+' · '+fmt(f)+' · Reopen';}
  else fl.style.display='none';
 }
 var t;new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){build();hideOldTimer();render()},90)}).observe(document.documentElement,{childList:true,subtree:true});
