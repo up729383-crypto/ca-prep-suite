@@ -6355,6 +6355,30 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
  .dm-actions .fr-btn,.dm-link-row .fr-btn{flex:1 1 auto;min-height:44px}
  .dm-chat-head h3{font-size:17px;max-width:70%;overflow-wrap:anywhere}
 }
+<style id="dm-studypair-theme">
+.dm-chat-card{background:linear-gradient(155deg,#111a35 0%,#17172e 58%,#20213c 100%)!important;border:1px solid rgba(151,164,255,.25)!important;border-radius:24px!important;color:#f5f6ff!important;box-shadow:0 18px 48px rgba(0,0,0,.28)!important}
+.dm-study-brand{display:flex;align-items:center;gap:12px;padding:5px 2px 14px;border-bottom:1px solid rgba(180,190,255,.16)}
+.dm-avatar{width:44px;height:44px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(135deg,#7c6cff,#3e9bd8);font-size:21px;box-shadow:0 6px 20px rgba(100,100,255,.25)}
+.dm-person{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.dm-person strong{font-size:16px;color:#fff;overflow-wrap:anywhere}
+.dm-person span{font-size:11px;color:#aab5d8;font-weight:700}
+.dm-refresh{width:40px;height:40px;border:1px solid rgba(190,200,255,.25);border-radius:50%;background:rgba(255,255,255,.08);color:#fff;font-size:22px}
+.dm-study-hint{margin:12px 0 4px;padding:10px 12px;border-radius:12px;background:rgba(113,107,255,.12);color:#c9d2f6;font-size:12px;font-weight:600}
+.dm-message{max-width:88%;width:max-content;box-sizing:border-box;padding:11px 13px;margin:10px 0;border-radius:16px;border:1px solid rgba(200,210,255,.14);background:rgba(255,255,255,.075);color:#f5f6ff}
+.dm-message-own{margin-left:auto;background:linear-gradient(135deg,rgba(105,92,255,.36),rgba(62,155,216,.2));border-color:rgba(144,145,255,.3);border-bottom-right-radius:5px}
+.dm-message-peer{margin-right:auto;border-bottom-left-radius:5px}
+.dm-message>div:first-child{color:#aebbe0!important}
+.dm-message>div:nth-child(2){color:#fff!important}
+.dm-message a{color:#a99aff!important}
+.dm-composer{background:rgba(12,17,39,.96)!important;border:1px solid rgba(154,166,255,.22)!important;border-radius:18px!important;box-shadow:0 -10px 26px rgba(0,0,0,.2)!important}
+.dm-quick-chip{background:rgba(126,128,255,.14)!important;border-color:rgba(155,165,255,.24)!important;color:#dfe5ff!important}
+.dm-composer textarea,.dm-composer input{background:rgba(255,255,255,.09)!important;border-color:rgba(190,200,255,.2)!important;color:#fff!important}
+.dm-composer textarea::placeholder,.dm-composer input::placeholder{color:#aab3d0!important}
+.dm-composer .fr-btn{color:#fff!important;border-color:rgba(190,200,255,.24)!important;background:rgba(255,255,255,.08)!important}
+.dm-composer .fr-btn.gold{background:linear-gradient(135deg,#7665ff,#4f8de8)!important;border:0!important}
+#dm-status{color:#b8c8ef!important}
+@media(max-width:600px){.dm-chat-card{max-height:76dvh!important;min-height:400px!important;padding:12px!important}.dm-message{max-width:94%}.dm-study-hint{font-size:11px}}
+</style>
 <script>
 (function(){
  var cfg=window.CA_SUPABASE_CONFIG,sb=null,me=null,channel=null,lastSyncState=null,tickCount=0;
@@ -6430,7 +6454,7 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    if(res.error){var failedList=box.querySelector('#dm-messages');if(failedList)failedList.textContent=res.error.message;return;}
    var list=box.querySelector('#dm-messages');if(!list)return;list.innerHTML='';
    (res.data||[]).forEach(function(m){
-    var item=el('<div class="fr-card" style="margin:8px 0;padding:12px;border:1px solid var(--line)"></div>');
+    var item=el('<div class="dm-message '+(m.sender_id===me.id?'dm-message-own':'dm-message-peer')+'"></div>');
     var head=el('<div style="font-size:11px;font-weight:800;color:var(--muted);margin-bottom:5px"></div>');
     head.textContent=(m.sender_id===me.id?'You':friend.name||friend.email)+' · '+new Date(m.created_at).toLocaleString();
     item.appendChild(head);
@@ -6447,7 +6471,7 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    if(!res.data||!res.data.length)list.innerHTML='<p style="color:var(--muted);font-weight:600">No messages yet. Send a message or resource below.</p>';
    list.scrollTop=list.scrollHeight;
   }
-  box.innerHTML='<div class="fr-card dm-chat-card" style="margin-top:14px"><div class="dm-chat-head"><h3 style="color:var(--navy);font-weight:900">Chat with '+esc(friend.name||friend.email)+'</h3><button type="button" class="fr-btn" id="dm-refresh">Refresh</button></div><div id="dm-messages" aria-live="polite"></div><form id="dm-send" class="dm-composer"><div class="dm-quick"><button type="button" class="dm-quick-chip" data-prompt="Can you explain this topic simply?">💡 Explain simply</button><button type="button" class="dm-quick-chip" data-prompt="Let’s do a quick quiz!">🧠 Quick quiz</button><button type="button" class="dm-quick-chip" data-prompt="Can you share your notes?">📄 Share notes</button></div><textarea id="dm-text" class="fr-input" rows="2" maxlength="5000" placeholder="Message your study partner…" aria-label="Message"></textarea><div class="dm-actions"><label class="fr-btn dm-file-label">📎 Share PDF<input id="dm-pdf" type="file" accept="application/pdf,.pdf"></label><button class="fr-btn gold" type="submit">Send message ➤</button></div><div class="dm-link-row"><input id="dm-link-title" class="fr-input" placeholder="Link title" aria-label="Link title"><input id="dm-link-url" class="fr-input" type="url" placeholder="https://…" aria-label="Link URL"><button type="button" class="fr-btn" id="dm-link-send">Share link</button></div><p id="dm-status" role="status"></p></form></div>';
+  box.innerHTML='<div class="fr-card dm-chat-card" style="margin-top:14px"><div class="dm-study-brand"><div class="dm-avatar">📚</div><div class="dm-person"><strong>'+esc(friend.name||friend.email)+'</strong><span>1-to-1 Study Chat · Private</span></div><button type="button" class="dm-refresh" id="dm-refresh">↻</button></div><div class="dm-study-hint">Study together, share notes and keep your preparation moving.</div><div id="dm-messages" aria-live="polite"></div><form id="dm-send" class="dm-composer"><div class="dm-quick"><button type="button" class="dm-quick-chip" data-prompt="Can you explain this topic simply?">💡 Explain simply</button><button type="button" class="dm-quick-chip" data-prompt="Let’s do a quick quiz!">🧠 Quick quiz</button><button type="button" class="dm-quick-chip" data-prompt="Can you share your notes?">📄 Share notes</button></div><textarea id="dm-text" class="fr-input" rows="2" maxlength="5000" placeholder="Message your study partner…" aria-label="Message"></textarea><div class="dm-actions"><label class="fr-btn dm-file-label">📎 Share PDF<input id="dm-pdf" type="file" accept="application/pdf,.pdf"></label><button class="fr-btn gold" type="submit">Send message ➤</button></div><div class="dm-link-row"><input id="dm-link-title" class="fr-input" placeholder="Link title" aria-label="Link title"><input id="dm-link-url" class="fr-input" type="url" placeholder="https://…" aria-label="Link URL"><button type="button" class="fr-btn" id="dm-link-send">Share link</button></div><p id="dm-status" role="status"></p></form></div>';
   box.querySelector('#dm-refresh').onclick=refresh;
   box.querySelectorAll('.dm-quick-chip').forEach(function(chip){chip.onclick=function(){var input=box.querySelector('#dm-text');input.value=chip.getAttribute('data-prompt')||'';input.focus();};});
   box.querySelector('#dm-send').onsubmit=async function(e){
