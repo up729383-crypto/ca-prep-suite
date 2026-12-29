@@ -271,6 +271,15 @@ using (
   end
 );
 
+revoke all on function public.dm_are_friends(uuid, uuid) from public, anon;
+revoke all on function public.dm_is_channel_member(uuid, uuid) from public, anon;
+revoke all on function public.create_direct_channel(uuid) from public, anon;
+grant execute on function public.dm_are_friends(uuid, uuid) to authenticated;
+grant execute on function public.dm_is_channel_member(uuid, uuid) to authenticated;
 grant execute on function public.create_direct_channel(uuid) to authenticated;
+
+grant select on public.channels, public.channel_members, public.messages, public.message_resources to authenticated;
+grant insert, update, delete on public.messages to authenticated;
+grant insert, delete on public.message_resources to authenticated;
 
 commit;
