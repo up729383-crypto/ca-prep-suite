@@ -6607,8 +6607,7 @@ var t;new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){bu
 build();hideOldTimer();render();setInterval(render,500);
 })();
 </script>
-
-<!-- VAULT CONNECT v6 -->
+<!-- VAULT CONNECT v7 -->
 <script>
 (function(){
  function client(cb){var t=0;(function w(){if(window.__caSb)cb(window.__caSb);else if(++t<75)setTimeout(w,200);})();}
@@ -6618,7 +6617,7 @@ build();hideOldTimer();render();setInterval(render,500);
   var page=document.createElement('div');page.id='vault-connect-page';
   page.style.cssText='position:fixed;inset:0;z-index:9998;overflow:auto;background:#e8f5e9;padding:20px';
   page.innerHTML='<div style="max-width:900px;margin:0 auto"><button id="vc-back" class="fr-btn">← Back</button>'
-  +'<div style="background:#fff;border:1px solid #dbe2f0;border-radius:26px;padding:22px;margin-top:16px"><h3 style="color:#0f2040;margin:0">🔐 Vault Connect <span style="font-size:11px;color:#64748b">v6</span></h3>'
+  +'<div style="background:#fff;border:1px solid #dbe2f0;border-radius:26px;padding:22px;margin-top:16px"><h3 style="color:#0f2040;margin:0">🔐 Vault Connect <span style="font-size:11px;color:#64748b">v7</span></h3>'
   +'<p style="font-size:12px;font-weight:600;color:#64748b;margin-top:6px">Links and PDFs you upload here are visible only to you and your connected friends.</p>'
   +'<form id="vc-link-form" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><input class="fr-input" id="vc-title" placeholder="Title" style="flex:1;min-width:150px"><input class="fr-input" id="vc-url" placeholder="Link https://..." style="flex:2;min-width:190px"><button class="fr-btn gold" type="submit">Upload Link</button></form>'
   +'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><input class="fr-input" id="vc-pdf-title" placeholder="PDF title (optional)" style="flex:1;min-width:150px"><label class="fr-btn" style="display:inline-flex;align-items:center;cursor:pointer">Upload PDF<input id="vc-pdf" type="file" accept="application/pdf" style="display:none"></label><button class="fr-btn" id="vc-refresh" type="button">↻ Refresh List</button></div>'
@@ -6638,31 +6637,25 @@ build();hideOldTimer();render();setInterval(render,500);
    var res=await sb.from('vault_connect_items').select('*').order('created_at',{ascending:false});
    if(res.error){box.textContent=res.error.message;return;}
    box.textContent='';
-   var head=document.createElement('div');
-   head.textContent=res.data.length+' item(s): '+res.data.map(function(x){return x.title;}).join(' | ');
-   head.style.cssText='font-size:13px;font-weight:800;color:#0f2040;margin:12px 0';
-   box.appendChild(head);
+   var wrap=document.createElement('div');
+   wrap.style.cssText='font-size:15px;color:#0f2040;line-height:2.2;margin-top:10px';
+   wrap.appendChild(document.createTextNode(res.data.length+' item(s)'));
    res.data.forEach(function(r){
     var mine=r.uploader_id===user.id;
-    var row=document.createElement('div');
-    row.style.cssText='background:#f1f5f9;border-radius:12px;padding:12px;margin:10px 0';
+    wrap.appendChild(document.createElement('br'));
     var a=document.createElement('a');a.href=r.url||'#';a.target='_blank';a.rel='noopener';
-    a.textContent=(r.kind==='pdf'?'📄 ':'🔗 ')+r.title;
-    a.style.cssText='font-weight:800;color:#0f2040;font-size:16px;text-decoration:none';
-    row.appendChild(a);
-    var sub=document.createElement('div');
-    sub.textContent=(r.uploader_name||'')+(mine?' (you)':'');
-    sub.style.cssText='font-size:12px;color:#64748b;margin-top:4px';
-    row.appendChild(sub);
+    a.textContent=(r.kind==='pdf'?'📄 ':'🔗 ')+r.title+' — '+(r.uploader_name||'')+(mine?' (you)':'');
+    a.style.cssText='font-weight:800;color:#0f2040;text-decoration:underline';
+    wrap.appendChild(a);
     if(mine){var b=document.createElement('button');b.textContent='Delete';
-     b.style.cssText='margin-top:8px;padding:6px 14px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;font-weight:800;cursor:pointer';
+     b.style.cssText='margin-left:12px;padding:4px 14px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;font-weight:800;cursor:pointer';
      b.onclick=async function(){if(!confirm('Delete this item? '+r.title))return;
       if(r.storage_path)await sb.storage.from('shared-pdfs').remove([r.storage_path]);
       var d=await sb.from('vault_connect_items').delete().eq('id',r.id).eq('uploader_id',user.id);
       if(d.error)alert(d.error.message);load(sb,page);};
-     row.appendChild(b);}
-    box.appendChild(row);
+     wrap.appendChild(b);}
    });
+   box.appendChild(wrap);
   }catch(e){box.textContent=String(e.message||e);}
  }
  function bind(sb,page){
