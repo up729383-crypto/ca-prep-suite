@@ -6303,7 +6303,7 @@ Answer: ${B}`:H:B;if(!K)continue;let Y=lo(f),S=S4(u.chapter);if(S===null){let C=
   });
   render();
  }
- function enhance(){enhanceWeeks();}
+ function enhance(){enhanceWeeks();enhanceDaily();}
  var timer;new MutationObserver(function(){clearTimeout(timer);timer=setTimeout(enhance,60);}).observe(document.body,{childList:true,subtree:true});
  enhance();
 })();
@@ -6351,14 +6351,24 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   var mode='login';
   var ov=el('<div id="ca-auth-overlay"><div class="ca-auth-card"><h2>CA Prep Suite</h2><p id="ca-auth-sub">Log in to continue</p><input id="ca-name" placeholder="Your name" style="display:none"><input id="ca-email" type="email" placeholder="Email"><input id="ca-pass" type="password" placeholder="Password (min 6 characters)"><div class="ca-auth-err" id="ca-err"></div><button class="ca-auth-btn" id="ca-go">Log In</button><button class="ca-auth-switch" id="ca-switch">New here? Create an account</button></div></div>');
   document.body.appendChild(ov);
-  ov.querySelector('#ca-switch').onclick=function(){mode=mode==='login'?'signup':'login';ov.querySelector('#ca-name').style.display=mode==='signup'?'':'none';ov.querySelector('#ca-go').textContent=mode==='signup'?'Create Account':'Log In';ov.querySelector('#ca-sub').textContent=mode==='signup'?'Create your account':'Log in to continue';ov.querySelector('#ca-switch').textContent=mode==='signup'?'Already have an account? Log in':'New here? Create an account';};
-  ov.querySelector('#ca-go').onclick=function(){
-   var email=ov.querySelector('#ca-email').value.trim(),pass=ov.querySelector('#ca-pass').value,name=ov.querySelector('#ca-name').value.trim(),err=ov.querySelector('#ca-err');
-   err.textContent='Working…';
-   var p=mode==='signup'
-     ?sb.auth.signUp({email:email,password:pass,options:{data:{name:name||email.split('@')[0]}}}).then(function(r){if(r.error)throw r.error;if(!r.data.session)err.textContent='Account created. If email confirmation is ON in Supabase, confirm from your inbox, then log in.';})
-     :sb.auth.signInWithPassword({email:email,password:pass}).then(function(r){if(r.error)throw r.error;});
-   p.catch(function(e){err.textContent=e.message;});
+  ov.querySelector('#ca-switch').onclick=function(){mode=mode==='login'?'signup':'login';ov.querySelector('#ca-name').style.display=mode==='signup'?'':'none';ov.querySelector('#ca-go').textContent=mode==='signup'?'Create Account':'Log In';ov.querySelector('#ca-auth-sub').textContent=mode==='signup'?'Create your account':'Log in to continue';ov.querySelector('#ca-switch').textContent=mode==='signup'?'Already have an account? Log in':'New here? Create an account';};
+  ov.querySelector('#ca-go').onclick=async function(){
+   var email=ov.querySelector('#ca-email').value.trim(),pass=ov.querySelector('#ca-pass').value,name=ov.querySelector('#ca-name').value.trim(),err=ov.querySelector('#ca-err'),go=ov.querySelector('#ca-go');
+   if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){err.textContent='Valid email address enter karo.';return;}
+   if(pass.length<6){err.textContent='Password kam se kam 6 characters ka hona chahiye.';return;}
+   if(mode==='signup'&&!name){err.textContent='Apna name enter karo.';return;}
+   go.disabled=true;go.textContent=mode==='signup'?'Creating account…':'Logging in…';err.textContent='';
+   try{
+    if(mode==='signup'){
+     var result=await sb.auth.signUp({email:email,password:pass,options:{data:{name:name}}});
+     if(result.error)throw result.error;
+     if(!result.data.session)err.textContent='Account created. Email confirmation ON hai to inbox se confirm karke log in karo.';
+    }else{
+     var login=await sb.auth.signInWithPassword({email:email,password:pass});
+     if(login.error)throw login.error;
+    }
+   }catch(e){err.textContent=e&&e.message?e.message:'Something went wrong. Please try again.';}
+   finally{go.disabled=false;go.textContent=mode==='signup'?'Create Account':'Log In';}
   };
  }
  function timerState(){
@@ -6408,7 +6418,7 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   if(dmRealtime){try{sb.removeChannel(dmRealtime);}catch(e){}dmRealtime=null;}
   activeDm=friend;
   box.innerHTML='<div class="fr-card"><p style="font-weight:800;color:var(--navy)">Opening secure chat…</p></div>';
-  var made=await sb.rpc('create_direct_channel',{p_other_user:friend.id});
+  var made;try{made=await sb.rpc('create_direct_channel',{p_other_user:friend.id});}catch(err){if(openToken===dmOpenToken)box.textContent='Could not open chat: '+(err.message||'Please try again.');return;}
   if(openToken!==dmOpenToken)return;
   if(made.error){box.innerHTML='<div class="fr-card" style="color:#b91c1c">'+esc(made.error.message)+'</div>';return;}
   var channelId=made.data;
@@ -6520,16 +6530,21 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    }
   };
   box.querySelector('#dm-link-send').onclick=async function(){
-   var title=box.querySelector('#dm-link-title').value.trim(),raw=box.querySelector('#dm-link-url').value.trim(),status=box.querySelector('#dm-status');
+   var title=box.querySelector('#dm-link-title').value.trim(),raw=box.querySelector('#dm-link-url').value.trim(),status=box.querySelector('#dm-status'),btn=box.querySelector('#dm-link-send');
    var url;try{url=new URL(raw);if(!['http:','https:'].includes(url.protocol))throw new Error();}catch(e){status.textContent='Valid http/https link enter karo.';return;}
    if(!title){status.textContent='Link title daalo.';return;}
-   status.textContent='Sharing link…';
-   var sent=await sb.from('messages').insert({channel_id:channelId,sender_id:me.id,content:'Shared link: '+title}).select('id').single();
-   if(sent.error){status.textContent=sent.error.message;return;}
-   var added=await sb.from('message_resources').insert({message_id:sent.data.id,resource_type:'link',title:title,url:url.href});
-   if(added.error)await sb.from('messages').delete().eq('id',sent.data.id).eq('sender_id',me.id);
-   status.textContent=added.error?added.error.message:'Link shared ✓';
-   if(!added.error){box.querySelector('#dm-link-title').value='';box.querySelector('#dm-link-url').value='';await refresh();}
+   if(btn.disabled)return;btn.disabled=true;status.textContent='Sharing link…';
+   var messageId=null;
+   try{
+    var sent=await sb.from('messages').insert({channel_id:channelId,sender_id:me.id,content:'Shared link: '+title}).select('id').single();
+    if(sent.error)throw sent.error;messageId=sent.data.id;
+    var added=await sb.from('message_resources').insert({message_id:messageId,resource_type:'link',title:title,url:url.href});
+    if(added.error)throw added.error;
+    status.textContent='Link shared ✓';box.querySelector('#dm-link-title').value='';box.querySelector('#dm-link-url').value='';await refresh();
+   }catch(err){
+    if(messageId)try{await sb.from('messages').delete().eq('id',messageId).eq('sender_id',me.id);}catch(cleanupError){}
+    status.textContent=err&&err.message?err.message:'Link share failed. Please retry.';
+   }finally{btn.disabled=false;}
   };
   box.querySelector('#dm-file').onchange=async function(e){
     var file=e.target.files&&e.target.files[0],status=box.querySelector('#dm-status');if(!file)return;
@@ -6621,7 +6636,9 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
  if(cfg&&cfg.url&&cfg.anonKey){
   var s=document.createElement('script');
   s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+  s.onerror=function(){var err=document.getElementById('ca-err');if(err)err.textContent='Login service load nahi ho payi. Internet check karke page refresh karo.';};
   s.onload=function(){
+   if(!window.supabase||!window.supabase.createClient){var err=document.getElementById('ca-err');if(err)err.textContent='Login service unavailable. Please refresh.';return;}
    sb=window.supabase.createClient(cfg.url,cfg.anonKey);window.__caSb=sb;
    var _set=localStorage.setItem.bind(localStorage),_rem=localStorage.removeItem.bind(localStorage);
    localStorage.setItem=function(k,v){_set(k,v);if(k==='ca-timer-running'||k==='ca-timer-start')setTimeout(heartbeat,0);};
