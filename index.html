@@ -6403,7 +6403,6 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
     +'<div class="fr-card" style="margin-top:16px"><h3 style="color:var(--navy);margin:0">📚 Shared Resources</h3>'
     +'<p style="font-size:12px;font-weight:600;color:var(--muted);margin-top:6px">Share links and PDFs with your friends. Only the uploader can edit the title or delete an item.</p>'
     +'<form id="sr-link-form" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><input class="fr-input" id="sr-title" placeholder="Title (e.g. Costing RTP)" style="flex:1;min-width:150px"><input class="fr-input" id="sr-url" placeholder="Link https://..." style="flex:2;min-width:190px"><button class="fr-btn gold" type="submit" style="min-height:44px">Add Link</button></form>'
-    +'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center"><input class="fr-input" id="sr-pdf-title" placeholder="PDF title" style="flex:1;min-width:150px"><label class="fr-btn" style="min-height:44px;display:inline-flex;align-items:center;cursor:pointer">📄 Upload PDF<input type="file" id="sr-pdf" accept="application/pdf" style="display:none"></label></div>'
     +'<div id="sr-msg" style="font-size:13px;font-weight:700;color:var(--muted);min-height:18px;margin-top:8px"></div><div id="sr-list"></div></div>';
    root.querySelector('#fr-logout').onclick=async function(){try{await sb.from('profiles').update({is_timer_running:false,timer_start_time:null,accumulated_seconds:todayTotal(),active_subject:null,status:'offline'}).eq('id',me.id);}catch(e){}sb.auth.signOut();};
    root.querySelector('#fr-add').onsubmit=async function(e){
@@ -6424,21 +6423,6 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
     var r=await sb.from('shared_resources').insert({uploader_id:me.id,uploader_name:myName(),title:title,kind:'link',url:url});
     msg.textContent=r.error?r.error.message:'Link shared ✓';
     if(!r.error){root.querySelector('#sr-title').value='';root.querySelector('#sr-url').value='';renderFriends(root);}
-   };}
-   var pf=root.querySelector('#sr-pdf');
-   if(pf&&!pf.dataset.bound){pf.dataset.bound='1';pf.onchange=async function(e){
-    var f=e.target.files[0],msg=root.querySelector('#sr-msg');if(!f)return;
-    if(f.type!=='application/pdf'){msg.textContent='Only PDF files are allowed.';return;}
-    if(f.size>20*1024*1024){msg.textContent='Please keep the PDF under 20 MB.';return;}
-    var title=root.querySelector('#sr-pdf-title').value.trim()||f.name.replace(/\.pdf$/i,'');
-    msg.textContent='Uploading...';
-    var path=me.id+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-    var up=await sb.storage.from('shared-pdfs').upload(path,f,{contentType:'application/pdf'});
-    if(up.error){msg.textContent=up.error.message;return;}
-    var pub=sb.storage.from('shared-pdfs').getPublicUrl(path);
-    var r=await sb.from('shared_resources').insert({uploader_id:me.id,uploader_name:myName(),title:title,kind:'pdf',url:pub.data.publicUrl,storage_path:path});
-    msg.textContent=r.error?r.error.message:'PDF shared ✓';
-    if(!r.error){root.querySelector('#sr-pdf-title').value='';e.target.value='';renderFriends(root);}
    };}
   var reqs=await sb.from('friend_requests').select('*').eq('to_id',me.id).eq('status','pending');
   var rbox=root.querySelector('#fr-reqs');
