@@ -6478,72 +6478,116 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    });}
   }
  }
+ function uploadSharedPdfFresh(file,path,onProgress){
+  return new Promise(async function(resolve,reject){
+   try{
+    var sessionResult=await sb.auth.getSession();
+    var session=sessionResult&&sessionResult.data&&sessionResult.data.session;
+    if(sessionResult.error)throw sessionResult.error;
+    if(!session||!session.access_token)throw new Error('Your login session expired. Please log in again.');
+    var base=String(cfg.url||'').replace(/\/+$/,'');
+    if(!base)throw new Error('Supabase URL is not configured.');
+    var encodedPath=path.split('/').map(encodeURIComponent).join('/');
+    var xhr=new XMLHttpRequest();
+    xhr.open('POST',base+'/storage/v1/object/shared-pdfs/'+encodedPath,true);
+    xhr.timeout=180000;
+    xhr.setRequestHeader('apikey',cfg.anonKey);
+    xhr.setRequestHeader('Authorization','Bearer '+session.access_token);
+    xhr.setRequestHeader('Content-Type','application/pdf');
+    xhr.setRequestHeader('x-upsert','false');
+    xhr.upload.onprogress=function(ev){if(ev.lengthComputable&&onProgress)onProgress(Math.round(ev.loaded/ev.total*100),ev.loaded,ev.total);};
+    xhr.onload=function(){
+     var body={};try{body=JSON.parse(xhr.responseText||'{}');}catch(e){}
+     if(xhr.status>=200&&xhr.status<300){resolve(body);return;}
+     var detail=body.message||body.error||body.msg||xhr.responseText||('HTTP '+xhr.status);
+     reject(new Error('Storage returned '+xhr.status+': '+String(detail).slice(0,400)));
+    };
+    xhr.onerror=function(){reject(new Error('Network error while sending the PDF to Supabase Storage. Check your connection and try again.'));};
+    xhr.ontimeout=function(){reject(new Error('Storage upload timed out after 3 minutes. Check your connection; no success was confirmed.'));};
+    xhr.onabort=function(){reject(new Error('Upload was cancelled.'));};
+    xhr.send(file);
+   }catch(err){reject(err);}
+  });
+ }
  async function renderResourcesPage(root){
   if(root.dataset.loading==='1'){root.dataset.reload='1';return;}
   root.dataset.loading='1';
   function finishResourcesLoad(){delete root.dataset.loading;if(root.dataset.reload==='1'){delete root.dataset.reload;setTimeout(function(){renderResourcesPage(root);},0);}}
-  if(!me){root.innerHTML='<div class="fr-card"><p style="font-weight:700;color:var(--muted)">Log in to see shared resources.</p></div>';finishResourcesLoad();return;}
-  root.innerHTML='<div class="fr-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="color:var(--navy);margin:0">📚 Shared Resources</h3><button class="fr-btn" id="sr2-refresh" type="button">Refresh</button></div>'
-   +'<p style="font-size:12px;font-weight:600;color:var(--muted);margin-top:6px">Share links and PDFs with your friends. Only the uploader can edit the title or delete an item.</p>'
-   +'<form id="sr2-link-form" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><input class="fr-input" id="sr2-title" placeholder="Title" style="flex:1;min-width:150px"><input class="fr-input" id="sr2-url" placeholder="Link https://..." style="flex:2;min-width:190px"><button class="fr-btn gold" type="submit" style="min-height:44px">Add Link</button></form>'
-   +'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center"><input class="fr-input" id="sr2-pdf-title" placeholder="PDF title" style="flex:1;min-width:150px"><label class="fr-btn" style="min-height:44px;display:inline-flex;align-items:center;cursor:pointer">📄 Upload PDF<input type="file" id="sr2-pdf" accept="application/pdf" style="display:none"></label></div>'
-   +'<div id="sr2-msg" style="font-size:13px;font-weight:700;color:var(--muted);min-height:18px;margin-top:8px"></div><div id="sr2-list"></div></div>';
-  root.querySelector('#sr2-refresh').onclick=function(){renderResourcesPage(root);};
-  root.querySelector('#sr2-link-form').onsubmit=async function(e){
-   e.preventDefault();
-   var title=root.querySelector('#sr2-title').value.trim(),url=root.querySelector('#sr2-url').value.trim(),msg=root.querySelector('#sr2-msg');
-   if(!title||!/^https?:\/\//i.test(url)){msg.textContent='Please enter both a title and a valid link (https://...).';return;}
-   var r=await sb.from('shared_resources').insert({uploader_id:me.id,uploader_name:myName(),title:title,kind:'link',url:url});
-   msg.textContent=r.error?r.error.message:'Link shared ✓';
-   if(!r.error)renderResourcesPage(root);
-  };
-  root.querySelector('#sr2-pdf').onchange=async function(e){
-   var f=e.target.files[0],msg=root.querySelector('#sr2-msg');if(!f)return;
-   try{
-    if(f.type!=='application/pdf'){msg.textContent='Only PDF files are allowed.';return;}
-    if(f.size>20*1024*1024){msg.textContent='Please keep the PDF under 20 MB.';return;}
-    var title=root.querySelector('#sr2-pdf-title').value.trim()||f.name.replace(/\\.pdf$/i,'');
-    msg.textContent='Uploading PDF to storage…';
-    var path=me.id+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-    var up=await sb.storage.from('shared-pdfs').upload(path,f,{contentType:'application/pdf'});
-    if(up.error){msg.textContent='Storage upload failed: '+up.error.message;return;}
-    msg.textContent='PDF uploaded. Saving resource record…';
-    var pub=sb.storage.from('shared-pdfs').getPublicUrl(path);
-    var r=await sb.from('shared_resources').insert({uploader_id:me.id,uploader_name:myName(),title:title,kind:'pdf',url:pub.data.publicUrl,storage_path:path});
-    if(r.error){msg.textContent='PDF file uploaded, but database save failed: '+r.error.message;return;}
-    root.querySelector('#sr2-pdf-title').value='';
-    e.target.value='';
-    msg.textContent='PDF saved. Refreshing list…';
-    await renderResourcesPage(root);
-    var finalMsg=root.querySelector('#sr2-msg');
-    if(finalMsg)finalMsg.textContent='PDF shared ✓';
-   }catch(err){
-    var liveMsg=root.querySelector('#sr2-msg');
-    if(liveMsg)liveMsg.textContent='Upload error: '+(err&&err.message?err.message:String(err));
-   }
-  };
-  var box=root.querySelector('#sr2-list');
-  box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Loading shared resources…</p>';
-  // Always fetch the signed-in user's own uploads independently of friend data.
-  var own=await sb.from('shared_resources').select('*').eq('uploader_id',me.id).order('created_at',{ascending:false});
-  if(own.error){box.innerHTML='<p style="font-size:13px;font-weight:600;color:#b45309;margin-top:8px">Could not load your uploads: '+esc(own.error.message)+'</p>';finishResourcesLoad();return;}
-  var fr=await sb.from('friend_requests').select('from_id,to_id').eq('status','accepted').or('from_id.eq.'+me.id+',to_id.eq.'+me.id);
-  var friendIds=[...new Set((fr.data||[]).map(function(r){return r.from_id===me.id?r.to_id:r.from_id;}).filter(Boolean).filter(function(id){return id!==me.id;}))];
-  var shared=friendIds.length?await sb.from('shared_resources').select('*').in('uploader_id',friendIds).order('created_at',{ascending:false}):{data:[],error:null};
-  var all=(own.data||[]).concat(shared.data||[]).sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
-  if(!all.length){box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Nothing shared yet. Add the first link or PDF.</p>';finishResourcesLoad();return;}
-  box.innerHTML='';
-  if(shared.error)box.innerHTML='<p style="font-size:12px;font-weight:600;color:#b45309;margin:8px 0">Your uploads are shown; some friends’ uploads could not be loaded.</p>';
-  all.forEach(function(r){
-   var mine=r.uploader_id===me.id;
-   var row=el('<div class="fr-row"><span style="flex:1;min-width:0"><a href="'+esc(r.url)+'" target="_blank" rel="noopener" style="font-weight:800;color:var(--navy);text-decoration:none">'+(r.kind==='pdf'?'📄 ':'🔗 ')+esc(r.title)+'</a><br><span style="font-size:12px;font-weight:600;color:var(--muted)">'+esc(r.uploader_name||'')+(mine?' (you)':'')+'</span></span>'+(mine?'<button class="fr-btn" data-act="edit">Edit Title</button><button class="fr-btn" data-act="del">Delete</button>':'')+'</div>');
-   if(mine){
-    row.querySelector('[data-act=edit]').onclick=async function(){var nt=prompt('Enter a new title:',r.title);if(!nt||!nt.trim())return;var u=await sb.from('shared_resources').update({title:nt.trim()}).eq('id',r.id).eq('uploader_id',me.id);if(u.error)alert(u.error.message);renderResourcesPage(root);};
-    row.querySelector('[data-act=del]').onclick=async function(){if(!confirm('Delete this item? '+r.title))return;if(r.storage_path)await sb.storage.from('shared-pdfs').remove([r.storage_path]);var d=await sb.from('shared_resources').delete().eq('id',r.id).eq('uploader_id',me.id);if(d.error)alert(d.error.message);renderResourcesPage(root);};
-   }
-   box.appendChild(row);
-  });
-  finishResourcesLoad();
+  try{
+   if(!me){root.innerHTML='<div class="fr-card"><p style="font-weight:700;color:var(--muted)">Log in to see shared resources.</p></div>';return;}
+   root.innerHTML='<div class="fr-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="color:var(--navy);margin:0">📚 Shared Resources</h3><button class="fr-btn" id="sr2-refresh" type="button">Refresh</button></div>'
+    +'<p style="font-size:12px;font-weight:600;color:var(--muted);margin-top:6px">A fresh shared library for your friends. Existing PDFs and links are kept.</p>'
+    +'<form id="sr2-link-form" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><input class="fr-input" id="sr2-title" placeholder="Link title" style="flex:1;min-width:150px"><input class="fr-input" id="sr2-url" placeholder="Link https://..." style="flex:2;min-width:190px"><button class="fr-btn gold" type="submit" style="min-height:44px">Add Link</button></form>'
+    +'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center"><input class="fr-input" id="sr2-pdf-title" placeholder="PDF title (optional)" style="flex:1;min-width:150px"><label class="fr-btn" style="min-height:44px;display:inline-flex;align-items:center;cursor:pointer">📄 Choose PDF<input type="file" id="sr2-pdf" accept="application/pdf,.pdf" style="display:none"></label></div>'
+    +'<div id="sr2-msg" role="status" aria-live="polite" style="font-size:13px;font-weight:700;color:var(--muted);min-height:20px;margin-top:8px">Your shared files and links will appear below.</div><div id="sr2-list"></div></div>';
+   root.querySelector('#sr2-refresh').onclick=function(){renderResourcesPage(root);};
+   root.querySelector('#sr2-link-form').onsubmit=async function(e){
+    e.preventDefault();
+    var title=root.querySelector('#sr2-title').value.trim(),url=root.querySelector('#sr2-url').value.trim(),msg=root.querySelector('#sr2-msg');
+    if(!title||!/^https?:\/\//i.test(url)){msg.textContent='Please enter a title and a valid https:// link.';return;}
+    msg.textContent='Saving link…';
+    try{
+     var r=await sb.from('shared_resources').insert({uploader_id:me.id,uploader_name:myName(),title:title,kind:'link',url:url});
+     if(r.error)throw r.error;
+     await renderResourcesPage(root);
+     var m=root.querySelector('#sr2-msg');if(m)m.textContent='Link shared ✓';
+    }catch(err){msg.textContent='Link could not be saved: '+(err.message||String(err));}
+   };
+   root.querySelector('#sr2-pdf').onchange=async function(e){
+    var input=e.target,file=input.files&&input.files[0],msg=root.querySelector('#sr2-msg');if(!file)return;
+    if(file.type!=='application/pdf'&&!/\.pdf$/i.test(file.name)){msg.textContent='Please choose a PDF file.';input.value='';return;}
+    if(file.size>20*1024*1024){msg.textContent='PDF must be 20 MB or smaller.';input.value='';return;}
+    var title=root.querySelector('#sr2-pdf-title').value.trim()||file.name.replace(/\.pdf$/i,'');
+    var path=me.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+    var button=input.parentElement;
+    button.style.opacity='0.6';
+    input.disabled=true;
+    msg.textContent='Preparing secure upload…';
+    try{
+     await uploadSharedPdfFresh(file,path,function(percent,loaded,total){msg.textContent='Uploading PDF… '+percent+'% ('+(loaded/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' MB)';});
+     msg.textContent='PDF uploaded. Saving its library entry…';
+     var pub=sb.storage.from('shared-pdfs').getPublicUrl(path);
+     var saved=await sb.from('shared_resources').insert({uploader_id:me.id,uploader_name:myName(),title:title,kind:'pdf',url:pub.data.publicUrl,storage_path:path});
+     if(saved.error){
+      msg.textContent='PDF reached Storage, but its library entry failed: '+saved.error.message+'. Keep this message and contact support; the file was not deleted.';
+      return;
+     }
+     input.value='';
+     root.querySelector('#sr2-pdf-title').value='';
+     await renderResourcesPage(root);
+     var finalMsg=root.querySelector('#sr2-msg');if(finalMsg)finalMsg.textContent='PDF shared successfully ✓';
+    }catch(err){
+     var current=root.querySelector('#sr2-msg');
+     if(current)current.textContent='PDF upload failed: '+(err&&err.message?err.message:String(err));
+    }finally{
+     input.disabled=false;
+     button.style.opacity='';
+    }
+   };
+   var box=root.querySelector('#sr2-list');
+   box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Loading saved resources…</p>';
+   var own=await sb.from('shared_resources').select('*').eq('uploader_id',me.id).order('created_at',{ascending:false});
+   if(own.error){box.innerHTML='<p style="font-size:13px;font-weight:600;color:#b45309;margin-top:8px">Could not load your uploads: '+esc(own.error.message)+'</p>';return;}
+   var fr=await sb.from('friend_requests').select('from_id,to_id').eq('status','accepted').or('from_id.eq.'+me.id+',to_id.eq.'+me.id);
+   var friendIds=[...new Set((fr.data||[]).map(function(r){return r.from_id===me.id?r.to_id:r.from_id;}).filter(Boolean).filter(function(id){return id!==me.id;}))];
+   var shared=friendIds.length?await sb.from('shared_resources').select('*').in('uploader_id',friendIds).order('created_at',{ascending:false}):{data:[],error:null};
+   var all=(own.data||[]).concat(shared.data||[]).sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
+   if(!all.length){box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">No shared items yet. Add the first link or PDF.</p>';return;}
+   box.innerHTML='';
+   if(shared.error)box.innerHTML='<p style="font-size:12px;font-weight:600;color:#b45309;margin:8px 0">Your uploads are shown; some friends’ uploads could not be loaded.</p>';
+   all.forEach(function(r){
+    var mine=r.uploader_id===me.id;
+    var row=el('<div class="fr-row"><span style="flex:1;min-width:0"><a href="'+esc(r.url)+'" target="_blank" rel="noopener" style="font-weight:800;color:var(--navy);text-decoration:none">'+(r.kind==='pdf'?'📄 ':'🔗 ')+esc(r.title)+'</a><br><span style="font-size:12px;font-weight:600;color:var(--muted)">'+esc(r.uploader_name||'')+(mine?' (you)':'')+'</span></span>'+(mine?'<button class="fr-btn" data-act="edit">Edit Title</button><button class="fr-btn" data-act="del">Delete</button>':'')+'</div>');
+    if(mine){
+     row.querySelector('[data-act=edit]').onclick=async function(){var nt=prompt('Enter a new title:',r.title);if(!nt||!nt.trim())return;var u=await sb.from('shared_resources').update({title:nt.trim()}).eq('id',r.id).eq('uploader_id',me.id);if(u.error)alert(u.error.message);renderResourcesPage(root);};
+     row.querySelector('[data-act=del]').onclick=async function(){if(!confirm('Delete this item? '+r.title))return;if(r.storage_path)await sb.storage.from('shared-pdfs').remove([r.storage_path]);var d=await sb.from('shared_resources').delete().eq('id',r.id).eq('uploader_id',me.id);if(d.error)alert(d.error.message);renderResourcesPage(root);};
+    }
+    box.appendChild(row);
+   });
+  }catch(err){
+   var live=root.querySelector('#sr2-msg');
+   if(live)live.textContent='Shared Resources could not load: '+(err&&err.message?err.message:String(err));
+  }finally{finishResourcesLoad();}
  }
 
  function tick(){
