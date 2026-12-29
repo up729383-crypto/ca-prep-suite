@@ -6399,7 +6399,7 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
     +'<form id="fr-add" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px"><input class="fr-input" id="fr-email" type="email" placeholder="Friend\'s email address"><button class="fr-btn gold" type="submit" style="min-height:44px">Send Friend Request</button></form>'
     +'<div id="fr-msg" style="font-size:13px;font-weight:700;color:var(--muted);min-height:18px;margin-top:8px"></div>'
     +'<h3 style="color:var(--navy);margin:14px 0 0">Friend Requests</h3><div id="fr-reqs"></div>'
-    +'<h3 style="color:var(--navy);margin:20px 0 0">My Friends</h3><div id="fr-list"></div></div>'
+    +'<h3 style="color:var(--navy);margin:20px 0 0">My Friends</h3><div id="fr-list"></div></div>'\n    +'<div class="fr-card" style="margin-top:16px"><h3 style="color:var(--navy);margin:0">🔐 Vault Connect</h3>'\n    +'<p style="font-size:12px;font-weight:600;color:var(--muted);margin-top:6px">Share links and PDFs privately with accepted friends. Pending or declined requests do not grant access.</p>'\n    +'<form id="vc-link-form" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><input class="fr-input" id="vc-title" placeholder="Link title" style="flex:1;min-width:140px"><input class="fr-input" id="vc-url" placeholder="https://..." style="flex:2;min-width:180px"><button class="fr-btn gold" type="submit">Share Link</button></form>'\n    +'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center"><input class="fr-input" id="vc-pdf-title" placeholder="PDF title (optional)" style="flex:1;min-width:140px"><label class="fr-btn" style="min-height:42px;display:inline-flex;align-items:center;cursor:pointer">📄 Choose PDF<input type="file" id="vc-pdf" accept="application/pdf,.pdf" style="display:none"></label></div>'\n    +'<div id="vc-msg" role="status" aria-live="polite" style="font-size:13px;font-weight:700;color:var(--muted);min-height:20px;margin-top:8px">Your private shared items will appear below.</div><div id="vc-list"></div></div>'
 ;
    root.querySelector('#fr-logout').onclick=async function(){try{await sb.from('profiles').update({is_timer_running:false,timer_start_time:null,accumulated_seconds:todayTotal(),active_subject:null,status:'offline'}).eq('id',me.id);}catch(e){}sb.auth.signOut();};
    root.querySelector('#fr-add').onsubmit=async function(e){
@@ -6432,6 +6432,70 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
      lbox.appendChild(el('<div class="fr-row"><span class="fr-dot '+st.cls+'"></span><span style="flex:1;min-width:0"><b style="color:var(--navy)">'+esc(u.name||u.email)+'</b><br><span style="font-size:12px;font-weight:700;color:var(--muted)">'+esc(st.label)+'</span></span><span class="fr-live-time" data-acc="'+(u.accumulated_seconds||0)+'" data-start="'+(u.is_timer_running&&u.timer_start_time?u.timer_start_time:'')+'" style="font-size:13px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums">Today '+fmt(liveSeconds(u))+'</span></div>'));});
    }
   }
+
+
+  var vcBox=root.querySelector('#vc-list'),vcMsg=root.querySelector('#vc-msg');
+  async function refreshVault(){
+   if(!vcBox)return;
+   vcBox.innerHTML='<p style="font-size:13px;color:var(--muted);margin-top:8px">Loading private items…</p>';
+   var q=await sb.from('shared_resources').select('id,uploader_id,uploader_name,title,kind,url,storage_path,created_at').order('created_at',{ascending:false});
+   if(q.error){vcBox.innerHTML='<p style="font-size:13px;color:#b45309;margin-top:8px">Vault could not load: '+esc(q.error.message)+'</p>';return;}
+   var items=q.data||[];
+   if(!items.length){vcBox.innerHTML='<p style="font-size:13px;color:var(--muted);margin-top:8px">No shared items yet.</p>';return;}
+   vcBox.innerHTML='';
+   items.forEach(function(item){
+    var mine=item.uploader_id===me.id;
+    var row=el('<div class="fr-row"><span style="flex:1;min-width:0"><button type="button" data-open style="border:0;background:none;padding:0;text-align:left;font-weight:800;color:var(--navy);cursor:pointer">'+(item.kind==='pdf'?'📄 ':'🔗 ')+esc(item.title)+'</button><br><span style="font-size:12px;font-weight:600;color:var(--muted)">'+esc(item.uploader_name||'')+(mine?' (you)':'')+'</span></span>'+(mine?'<button class="fr-btn" data-edit>Edit</button><button class="fr-btn" data-del>Delete</button>':'')+'</div>');
+    row.querySelector('[data-open]').onclick=async function(){
+     var target=item.url;
+     if(item.kind==='pdf'){
+      if(!item.storage_path){alert('This older PDF entry has no Storage path. Ask the uploader to check the original file.');return;}
+      var signed=await sb.storage.from('shared-pdfs').createSignedUrl(item.storage_path,180);
+      if(signed.error||!signed.data||!signed.data.signedUrl){alert('PDF could not be opened securely: '+(signed.error?signed.error.message:'Signed URL unavailable'));return;}
+      target=signed.data.signedUrl;
+     }
+     if(target&&/^https?:\/\//i.test(target))window.open(target,'_blank','noopener');
+     else alert('This shared item does not contain a valid link.');
+    };
+    if(mine){
+     row.querySelector('[data-edit]').onclick=async function(){var title=prompt('Enter a new title:',item.title);if(!title||!title.trim())return;var u=await sb.from('shared_resources').update({title:title.trim()}).eq('id',item.id).eq('uploader_id',me.id);if(u.error)alert(u.error.message);else refreshVault();};
+     row.querySelector('[data-del]').onclick=async function(){
+      if(!confirm('Delete this item? '+item.title))return;
+      if(item.storage_path){var rm=await sb.storage.from('shared-pdfs').remove([item.storage_path]);if(rm.error){alert('PDF file was not deleted: '+rm.error.message);return;}}
+      var d=await sb.from('shared_resources').delete().eq('id',item.id).eq('uploader_id',me.id);
+      if(d.error)alert(d.error.message);else refreshVault();
+     };
+    }
+    vcBox.appendChild(row);
+   });
+  }
+  var vcForm=root.querySelector('#vc-link-form');
+  if(vcForm)vcForm.onsubmit=async function(e){
+   e.preventDefault();var title=root.querySelector('#vc-title').value.trim(),url=root.querySelector('#vc-url').value.trim();
+   if(!title||!/^https?:\/\//i.test(url)){vcMsg.textContent='Enter a title and a valid http(s) link.';return;}
+   vcMsg.textContent='Saving link…';
+   var saved=await sb.from('shared_resources').insert({uploader_id:me.id,uploader_name:myName(),title:title,kind:'link',url:url}).select('id').single();
+   if(saved.error){vcMsg.textContent='Could not save link: '+saved.error.message;return;}
+   root.querySelector('#vc-title').value='';root.querySelector('#vc-url').value='';vcMsg.textContent='Link shared ✓';refreshVault();
+  };
+  var vcPdf=root.querySelector('#vc-pdf');
+  if(vcPdf)vcPdf.onchange=async function(e){
+   var file=e.target.files&&e.target.files[0];if(!file)return;
+   if(file.type!=='application/pdf'&&!/\.pdf$/i.test(file.name)){vcMsg.textContent='Choose a PDF file.';vcPdf.value='';return;}
+   if(file.size>20*1024*1024){vcMsg.textContent='PDF must be 20 MB or smaller.';vcPdf.value='';return;}
+   var title=root.querySelector('#vc-pdf-title').value.trim()||file.name.replace(/\.pdf$/i,'');
+   var path=me.id+'/'+Date.now()+'-'+file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+   vcPdf.disabled=true;vcMsg.textContent='Uploading PDF…';
+   try{
+    var up=await sb.storage.from('shared-pdfs').upload(path,file,{contentType:'application/pdf',upsert:false});
+    if(up.error)throw up.error;
+    var saved=await sb.from('shared_resources').insert({uploader_id:me.id,uploader_name:myName(),title:title,kind:'pdf',url:'',storage_path:path}).select('id').single();
+    if(saved.error){vcMsg.textContent='PDF uploaded but its library entry was not saved. File preserved at '+path+'. Do not re-upload yet.';return;}
+    root.querySelector('#vc-pdf-title').value='';vcPdf.value='';vcMsg.textContent='PDF shared securely ✓';refreshVault();
+   }catch(err){vcMsg.textContent='Upload failed: '+(err.message||String(err));}
+   finally{vcPdf.disabled=false;}
+  };
+  refreshVault();
 
  }
 
