@@ -6258,6 +6258,20 @@ Answer: ${B}`:H:B;if(!K)continue;let Y=lo(f),S=S4(u.chapter);if(S===null){let C=
 @keyframes dmPulse{0%,100%{opacity:.65;transform:scale(.88)}50%{opacity:1;transform:scale(1.08)}}
 @media(prefers-reduced-motion:reduce){.dm-opening-card,.dm-chat-enter,.dm-opening-dot{animation:none!important}}
 </style>
+<style id="dm-fullscreen-mobile">
+@media(max-width:600px){
+ #dm-chat.dm-fullscreen{position:fixed!important;inset:0!important;z-index:99999!important;width:100vw!important;height:100dvh!important;min-height:100dvh!important;max-height:100dvh!important;margin:0!important;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)!important;box-sizing:border-box!important;background:#0c1024!important;overflow:hidden!important;display:flex!important;flex-direction:column!important}
+ #dm-chat.dm-fullscreen .dm-chat-card{width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;flex:1 1 auto!important;margin:0!important;padding:12px 12px calc(10px + env(safe-area-inset-bottom))!important;border:0!important;border-radius:0!important;box-sizing:border-box!important;overflow:hidden!important}
+ #dm-chat.dm-fullscreen #dm-messages{flex:1 1 auto!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;padding:8px 3px 12px!important}
+ #dm-chat.dm-fullscreen .dm-composer{position:relative!important;bottom:auto!important;flex:0 0 auto!important;margin:8px 0 0!important;padding:10px!important}
+ #dm-chat.dm-fullscreen .dm-study-brand{gap:9px;padding:5px 0 12px}
+ #dm-chat.dm-fullscreen .dm-exit{width:38px;height:38px;flex:0 0 38px;display:grid;place-items:center;border:1px solid rgba(190,200,255,.24);border-radius:50%;background:rgba(255,255,255,.09);color:#fff;font-size:30px;line-height:1;cursor:pointer}
+ #dm-chat.dm-fullscreen .dm-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:13px;font-size:18px}
+ #dm-chat.dm-fullscreen .dm-person strong{font-size:15px}
+ #dm-chat.dm-fullscreen .dm-study-hint{margin:8px 0 2px;padding:8px 10px}
+}
+@media(min-width:601px){.dm-exit{width:36px;height:36px;border:1px solid rgba(190,200,255,.24);border-radius:50%;background:rgba(255,255,255,.08);color:#fff;font-size:28px;line-height:1;cursor:pointer}}
+</style>
 <script>
 (function(){
  var openWeeks=new Set();
@@ -6462,6 +6476,7 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   var openToken=++dmOpenToken;
   if(dmRealtime){try{sb.removeChannel(dmRealtime);}catch(e){}dmRealtime=null;}
   activeDm=friend;
+  box.classList.add('dm-fullscreen');
   box.innerHTML='<div class="dm-opening-card"><span class="dm-opening-dot"></span><span>Opening your private chat…</span></div>';
   box.classList.add('dm-chat-opening');
   if(box.scrollIntoView)box.scrollIntoView({behavior:'smooth',block:'nearest'});
@@ -6494,8 +6509,13 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    if(!res.data||!res.data.length)list.innerHTML='<p style="color:var(--muted);font-weight:600">No messages yet. Send a message or resource below.</p>';
    list.scrollTop=list.scrollHeight;
   }
-  box.innerHTML='<div class="fr-card dm-chat-card" style="margin-top:14px"><div class="dm-study-brand"><div class="dm-avatar">📚</div><div class="dm-person"><strong>'+esc(friend.name||friend.email)+'</strong><span>1-to-1 Study Chat · Private</span></div><button type="button" class="dm-refresh" id="dm-refresh">↻</button></div><div class="dm-study-hint">Study together, share notes and keep your preparation moving.</div><div id="dm-messages" aria-live="polite"></div><form id="dm-send" class="dm-composer"><div class="dm-compose-field"><textarea id="dm-text" class="fr-input" rows="2" maxlength="5000" placeholder="Message your study partner…" aria-label="Message"></textarea><div class="dm-compose-tools"><label class="dm-icon-btn dm-file-label" title="Attach PDF" aria-label="Attach PDF">📎<input id="dm-pdf" type="file" accept="application/pdf,.pdf"></label><button type="button" class="dm-icon-btn" id="dm-link-toggle" title="Share link" aria-label="Share link">🔗</button><button class="dm-send-small" type="submit">Send ➤</button></div></div><div class="dm-link-row" id="dm-link-row" hidden><input id="dm-link-title" class="fr-input" placeholder="Link title" aria-label="Link title"><input id="dm-link-url" class="fr-input" type="url" placeholder="https://…" aria-label="Link URL"><button type="button" class="fr-btn" id="dm-link-send">Share link</button></div><p id="dm-status" role="status"></p></form></div>';
+  box.innerHTML='<div class="fr-card dm-chat-card"><div class="dm-study-brand"><button type="button" class="dm-exit" id="dm-exit" aria-label="Exit chat" title="Back to friends">‹</button><div class="dm-avatar">📚</div><div class="dm-person"><strong>'+esc(friend.name||friend.email)+'</strong><span>1-to-1 Study Chat · Private</span></div><button type="button" class="dm-refresh" id="dm-refresh" aria-label="Refresh chat">↻</button></div><div class="dm-study-hint">Study together, share notes and keep your preparation moving.</div><div id="dm-messages" aria-live="polite"></div><form id="dm-send" class="dm-composer"><div class="dm-compose-field"><textarea id="dm-text" class="fr-input" rows="2" maxlength="5000" placeholder="Message your study partner…" aria-label="Message"></textarea><div class="dm-compose-tools"><label class="dm-icon-btn dm-file-label" title="Attach PDF" aria-label="Attach PDF">📎<input id="dm-pdf" type="file" accept="application/pdf,.pdf"></label><button type="button" class="dm-icon-btn" id="dm-link-toggle" title="Share link" aria-label="Share link">🔗</button><button class="dm-send-small" type="submit">Send ➤</button></div></div><div class="dm-link-row" id="dm-link-row" hidden><input id="dm-link-title" class="fr-input" placeholder="Link title" aria-label="Link title"><input id="dm-link-url" class="fr-input" type="url" placeholder="https://…" aria-label="Link URL"><button type="button" class="fr-btn" id="dm-link-send">Share link</button></div><p id="dm-status" role="status"></p></form></div>';
   box.classList.remove('dm-chat-opening');
+  box.querySelector('#dm-exit').onclick=function(){
+   dmOpenToken++;
+   if(dmRealtime){try{sb.removeChannel(dmRealtime);}catch(e){}dmRealtime=null;}
+   activeDm=null;box.classList.remove('dm-fullscreen');box.innerHTML='';
+  };
   var chatCard=box.querySelector('.dm-chat-card');
   if(chatCard){chatCard.classList.add('dm-chat-enter');if(box.scrollIntoView)box.scrollIntoView({behavior:'smooth',block:'nearest'});}
   box.querySelector('#dm-refresh').onclick=refresh;
