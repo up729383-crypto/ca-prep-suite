@@ -6460,6 +6460,7 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   await refresh();
   dmRealtime=sb.channel('dm-'+channelId)
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'channel_id=eq.'+channelId},function(){refresh();})
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'message_resources'},function(){refresh();})
    .subscribe();
  }
  async function renderFriends(root){
