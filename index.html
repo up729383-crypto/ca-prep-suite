@@ -6425,9 +6425,15 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   if(typeof channelId!=='string'||!channelId){box.textContent='Chat channel response invalid. Please retry.';return;}
   async function refresh(){
    if(openToken!==dmOpenToken)return;
-   var res=await sb.from('messages').select('id,sender_id,content,created_at,message_resources(id,resource_type,title,url,storage_path)').eq('channel_id',channelId).order('created_at',{ascending:true});
+   var res;
+   try{
+    res=await sb.from('messages').select('id,sender_id,content,created_at,message_resources(id,resource_type,title,url,storage_path)').eq('channel_id',channelId).order('created_at',{ascending:true});
+   }catch(err){
+    if(openToken===dmOpenToken){var failedList=box.querySelector('#dm-messages');if(failedList)failedList.textContent='Messages could not be loaded. Check your connection and tap Refresh.';}
+    return;
+   }
    if(openToken!==dmOpenToken)return;
-   if(res.error){var failedList=box.querySelector('#dm-messages');if(failedList)failedList.textContent=res.error.message;return;}
+   if(res.error){var failedList=box.querySelector('#dm-messages');if(failedList)failedList.textContent='Messages could not be loaded: '+res.error.message;return;}
    var list=box.querySelector('#dm-messages');if(!list)return;list.innerHTML='';
    (res.data||[]).forEach(function(m){
     var item=el('<article class="dm-message '+(m.sender_id===me.id?'is-own':'is-peer')+'"></article>');
@@ -6575,12 +6581,14 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    box.querySelector('#dm-voice').onclick=function(){
     var Speech=window.SpeechRecognition||window.webkitSpeechRecognition,status=box.querySelector('#dm-status'),input=box.querySelector('#dm-text');
     if(!Speech){status.textContent='Voice input is not supported in this browser. Try Chrome.';return;}
-    var recognition=new Speech();recognition.lang=navigator.language||'en-IN';recognition.interimResults=false;recognition.maxAlternatives=1;
+    var recognition;
+    try{recognition=new Speech();}catch(err){status.textContent='Voice input could not start in this browser.';return;}
+    recognition.lang=navigator.language||'en-IN';recognition.interimResults=false;recognition.maxAlternatives=1;
     status.textContent='Listening… speak now.';
     recognition.onresult=function(event){var transcript=event.results[0][0].transcript;input.value=(input.value?input.value+' ':'')+transcript;input.focus();status.textContent='Voice text added. Review and send.';};
     recognition.onerror=function(event){status.textContent='Voice input: '+event.error;};
     recognition.onend=function(){if(status.textContent==='Listening… speak now.')status.textContent='Voice input stopped.';};
-    recognition.start();
+    try{recognition.start();}catch(err){status.textContent='Voice input could not start. Check microphone permission and try again.';}
    };
   await refresh();
   if(openToken!==dmOpenToken)return;
@@ -6636,7 +6644,9 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
     finally{btn.disabled=false;btn.textContent='Send Friend Request';}
    };
   }
-  var reqs=await sb.from('friend_requests').select('*').eq('to_id',me.id).eq('status','pending');
+  var reqs;
+  try{reqs=await sb.from('friend_requests').select('*').eq('to_id',me.id).eq('status','pending');}
+  catch(err){var msg=root.querySelector('#fr-msg'),rbox=root.querySelector('#fr-reqs');if(msg)msg.textContent='Could not load friend requests. Check your connection and retry.';if(rbox)rbox.textContent='Friend requests unavailable.';return;}
   var rbox=root.querySelector('#fr-reqs');
   if(reqs.error){var msg=root.querySelector('#fr-msg');if(msg)msg.textContent='Could not load friend requests: '+reqs.error.message;if(rbox)rbox.textContent='Friend requests unavailable.';return;}
   if(rbox){rbox.innerHTML=(!reqs.data||!reqs.data.length)?'<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">No pending requests.</p>':'';
@@ -6651,14 +6661,19 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
     rbox.appendChild(row);
    });
   }
-  var acc=await sb.from('friend_requests').select('*').eq('status','accepted').or('from_id.eq.'+me.id+',to_id.eq.'+me.id);
+  var acc;
+  try{acc=await sb.from('friend_requests').select('*').eq('status','accepted').or('from_id.eq.'+me.id+',to_id.eq.'+me.id);}
+  catch(err){var msg=root.querySelector('#fr-msg');if(msg)msg.textContent='Could not load friends. Check your connection and retry.';return;}
   if(acc.error){var msg=root.querySelector('#fr-msg');if(msg)msg.textContent='Could not load friends: '+acc.error.message;return;}
   var ids=[...new Set((acc.data||[]).map(function(r){return r.from_id===me.id?r.to_id:r.from_id;}))];
   var lbox=root.querySelector('#fr-list');
   if(lbox){
    if(!ids.length){lbox.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">No friends yet — send a request above.</p>';}
    else{
-    var profs=await sb.from('profiles').select('*').in('id',ids);lbox.innerHTML='';
+    var profs;
+    try{profs=await sb.from('profiles').select('*').in('id',ids);}
+    catch(err){lbox.textContent='Friends could not be loaded. Check your connection and retry.';return;}
+    lbox.innerHTML='';
     if(profs.error){lbox.textContent='Friends unavailable: '+profs.error.message;return;}
     (profs.data||[]).forEach(function(u){
      var st=statusOf(u),row=el('<div class="fr-row"><span class="fr-dot '+st.cls+'"></span><span style="flex:1;min-width:0"><b style="color:var(--navy)">'+esc(u.name||u.email)+'</b><br><span style="font-size:12px;font-weight:700;color:var(--muted)">'+esc(st.label)+'</span></span><span class="fr-live-time" data-acc="'+(u.accumulated_seconds||0)+'" data-start="'+(u.is_timer_running&&u.timer_start_time?u.timer_start_time:'')+'" style="font-size:13px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums">Today '+fmt(liveSeconds(u))+'</span><button type="button" class="fr-btn gold">Chat</button></div>');
