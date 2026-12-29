@@ -6462,10 +6462,12 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   }
   var srbox=root.querySelector('#sr-list');
   if(srbox){
-   var res=await sb.from('shared_resources').select('*').in('uploader_id',[me.id].concat(ids||[])).order('created_at',{ascending:false});
-   if(res.error){srbox.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Shared Resources is not set up yet. Please run the setup SQL in Supabase.</p>';}
-   else if(!res.data.length){srbox.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Nothing shared yet. Add the first link or PDF.</p>';}
-   else{srbox.innerHTML='';res.data.forEach(function(r){
+   var ownRes=await sb.from('shared_resources').select('*').eq('uploader_id',me.id).order('created_at',{ascending:false});
+   var friendRes=ids.length?await sb.from('shared_resources').select('*').in('uploader_id',ids).order('created_at',{ascending:false}):{data:[],error:null};
+   var resData=(ownRes.data||[]).concat(friendRes.data||[]).sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
+   if(ownRes.error){srbox.innerHTML='<p style="font-size:13px;font-weight:600;color:#b45309;margin-top:8px">Could not load your uploads: '+esc(ownRes.error.message)+'</p>';}
+   else if(!resData.length){srbox.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Nothing shared yet. Add the first link or PDF.</p>';}
+   else{srbox.innerHTML='';if(friendRes.error)srbox.innerHTML='<p style="font-size:12px;font-weight:600;color:#b45309;margin:8px 0">Your uploads are shown; some friends’ uploads could not be loaded.</p>';resData.forEach(function(r){
     var mine=r.uploader_id===me.id;
     var row=el('<div class="fr-row"><span style="flex:1;min-width:0"><a href="'+esc(r.url)+'" target="_blank" rel="noopener" style="font-weight:800;color:var(--navy);text-decoration:none">'+(r.kind==='pdf'?'📄 ':'🔗 ')+esc(r.title)+'</a><br><span style="font-size:12px;font-weight:600;color:var(--muted)">'+esc(r.uploader_name||'')+(mine?' (you)':'')+'</span></span>'+(mine?'<button class="fr-btn" data-act="edit">Edit Title</button><button class="fr-btn" data-act="del">Delete</button>':'')+'</div>');
     if(mine){
