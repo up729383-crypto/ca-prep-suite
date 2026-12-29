@@ -6686,14 +6686,15 @@ function build(){
  if(!th){if(old)old.remove();return;}
  if(old)return;
  var st=store();var subjects=st.subjects||[];
- if(!subjects.length){subjects=[['accounts','Advanced Accounting'],['law','Corporate & Other Laws'],['dt','Direct Tax'],['idt','Indirect Tax'],['costing','Cost & Management Accounting'],['audit','Auditing & Ethics'],['fm','Financial Management'],['sm','Strategic Management']].map(function(x){return{id:x[0],name:x[1]}});st.subjects=subjects;try{localStorage.setItem('ca-study-timer-v2',JSON.stringify(st))}catch(e){}}
- var ORDER=['accounts','law','dt','idt','costing','audit','fm','sm'];
- var NAME_ORDER={'advanced accounting':0,'accounts':0,'corporate & other laws':1,'law':1,'direct tax':2,'income tax':2,'dt':2,'indirect tax':3,'gst':3,'idt':3,'cost & management accounting':4,'costing':4,'auditing & ethics':5,'audit':5,'financial management':6,'fm':6,'strategic management':7,'sm':7};
- subjects=subjects.slice().sort(function(a,b){var ai=ORDER.indexOf(a.id);if(ai<0)ai=NAME_ORDER[String(a.name||'').toLowerCase()];if(ai===undefined)ai=99;var bi=ORDER.indexOf(b.id);if(bi<0)bi=NAME_ORDER[String(b.name||'').toLowerCase()];if(bi===undefined)bi=99;return ai-bi;});
+ if(!subjects.length){subjects=[['audit','Auditing & Ethics'],['law','Corporate & Other Laws'],['costing','Cost & Management Accounting'],['fm','Financial Management'],['sm','Strategic Management'],['accounts','Advanced Accounting'],['dt','Direct Tax'],['idt','Indirect Tax']].map(function(x){return{id:x[0],name:x[1]}});st.subjects=subjects;try{localStorage.setItem('ca-study-timer-v2',JSON.stringify(st))}catch(e){}}
+ var CANON=[['accounts','Advanced Accounting'],['law','Corporate & Other Laws'],['dt','Direct Tax'],['idt','Indirect Tax'],['costing','Cost & Management Accounting'],['audit','Auditing & Ethics'],['fm','Financial Management'],['sm','Strategic Management']];
+ CANON.forEach(function(c){if(!subjects.find(function(x){return x.id===c[0]}))subjects.push({id:c[0],name:c[1]});});
+ subjects.forEach(function(x){var c=CANON.find(function(k){return k[0]===x.id});if(c)x.name=c[1];});
  st.subjects=subjects;try{localStorage.setItem('ca-study-timer-v2',JSON.stringify(st))}catch(e){}
+ subjects=CANON.map(function(c){return{id:c[0],name:c[1]}});
  var box=document.createElement('div');box.id='ca-big-timer';
  var opts=subjects.map(function(x){return '<option value="'+x.id+'">'+x.name+'</option>'}).join('');
- box.innerHTML='<div style="font-size:11px;font-weight:900;letter-spacing:.15em;color:#E7C873;margin-bottom:8px">TIMER v58</div><select id="ca-t-subject" style="display:none">'+(opts||'<option value="">Select subject</option>')+'</select><div style="position:relative;display:inline-block;z-index:5"><button id="ca-subj-btn" type="button" style="background:rgba(7,13,31,.9);color:#EDF1FA;border:1px solid rgba(212,175,55,.55);border-radius:999px;padding:11px 20px;font-weight:800;cursor:pointer;font-size:15px">Select subject ▾</button><div id="ca-subj-menu" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 8px);min-width:270px;max-width:88vw;background:#0D142B;border:1px solid rgba(212,175,55,.45);border-radius:18px;padding:8px;box-shadow:0 24px 48px rgba(0,0,0,.55);z-index:99999;text-align:left"></div></div>'
+ box.innerHTML='<div style="font-size:11px;font-weight:900;letter-spacing:.15em;color:#E7C873;margin-bottom:8px">TIMER v59</div><select id="ca-t-subject" style="display:none">'+(opts||'<option value="">Select subject</option>')+'</select><div style="position:relative;display:inline-block;z-index:5"><button id="ca-subj-btn" type="button" style="background:rgba(7,13,31,.9);color:#EDF1FA;border:1px solid rgba(212,175,55,.55);border-radius:999px;padding:11px 20px;font-weight:800;cursor:pointer;font-size:15px">Select subject ▾</button><div id="ca-subj-menu" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 8px);min-width:270px;max-width:88vw;background:#0D142B;border:1px solid rgba(212,175,55,.45);border-radius:18px;padding:8px;box-shadow:0 24px 48px rgba(0,0,0,.55);z-index:99999;text-align:left"></div></div>'
  +'<div id="ca-ring-wrap"><svg id="ca-ring" width="260" height="260"><circle cx="130" cy="130" r="118" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10"/><circle id="ca-ring-fg" cx="130" cy="130" r="118" fill="none" stroke="#D4AF37" stroke-width="10" stroke-linecap="round" stroke-dasharray="741" stroke-dashoffset="741"/></svg>'
  +'<button id="ca-play" type="button"><div class="t" id="ca-focus">00:00:00</div><div class="i" id="ca-play-icon">▶</div></button></div>'
  +'<button id="ca-pip-btn" type="button" style="margin:10px auto 4px;display:block;padding:10px 22px;border-radius:999px;border:1px solid #D4AF37;background:#111827;color:#E7C873;font-weight:800;cursor:pointer">Floating Timer</button>'
@@ -6710,6 +6711,7 @@ function build(){
  };
  box.querySelector('#ca-t-subject').onchange=render;
  var subjBtn=box.querySelector('#ca-subj-btn'),subjMenu=box.querySelector('#ca-subj-menu'),subjSel=box.querySelector('#ca-t-subject');
+ if(!subjects.find(function(x){return x.id===subjSel.value}))subjSel.value='accounts';
  function subjLabel(){var o=subjSel.options[subjSel.selectedIndex];subjBtn.textContent=(o?o.textContent:'Select subject')+' ▾';}
  subjMenu.innerHTML=subjects.map(function(x){return '<button type="button" data-id="'+x.id+'" style="display:block;width:100%;text-align:left;padding:11px 14px;border:0;background:transparent;color:#EDF1FA;font-weight:700;font-size:14px;border-radius:12px;cursor:pointer">'+x.name+'</button>'}).join('');
  subjBtn.onclick=function(e){e.stopPropagation();subjMenu.style.display=subjMenu.style.display==='block'?'none':'block';};
