@@ -6547,20 +6547,26 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    }finally{btn.disabled=false;}
   };
   box.querySelector('#dm-file').onchange=async function(e){
-    var file=e.target.files&&e.target.files[0],status=box.querySelector('#dm-status');if(!file)return;
-    if(file.size>20*1024*1024){status.textContent='Maximum file size is 20 MB.';e.target.value='';return;}
-    var kind=file.type.indexOf('image/')===0?'image':(file.type==='application/pdf'?'pdf':'file');
-    status.textContent='Uploading '+(kind==='image'?'image':kind==='pdf'?'PDF':'file')+'…';
-    var sent=await sb.from('messages').insert({channel_id:channelId,sender_id:me.id,content:'Shared '+kind+': '+file.name}).select('id').single();
-    if(sent.error){status.textContent=sent.error.message;e.target.value='';return;}
-    var safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-    var path=channelId+'/'+me.id+'/'+Date.now()+'-'+safeName;
-    var uploaded=await sb.storage.from('message-resources').upload(path,file,{contentType:file.type||'application/octet-stream',upsert:false});
-    if(uploaded.error){await sb.from('messages').delete().eq('id',sent.data.id).eq('sender_id',me.id);status.textContent=uploaded.error.message;e.target.value='';return;}
-    var added=await sb.from('message_resources').insert({message_id:sent.data.id,resource_type:kind,title:file.name,storage_path:path});
-    if(added.error){await sb.storage.from('message-resources').remove([path]);await sb.from('messages').delete().eq('id',sent.data.id).eq('sender_id',me.id);status.textContent=added.error.message;}
-    else{status.textContent=(kind==='image'?'Image':kind==='pdf'?'PDF':'File')+' shared ✓';await refresh();}
-    e.target.value='';
+    var picker=e.target,file=picker.files&&picker.files[0],status=box.querySelector('#dm-status');
+    if(!file)return;
+    if(file.size>20*1024*1024){status.textContent='Maximum file size is 20 MB.';picker.value='';return;}
+    var kind=file.type.indexOf('image/')===0?'image':(file.type==='application/pdf'?'pdf':'file'),messageId=null,storagePath=null;
+    picker.disabled=true;status.textContent='Uploading '+(kind==='image'?'image':kind==='pdf'?'PDF':'file')+'…';
+    try{
+     var sent=await sb.from('messages').insert({channel_id:channelId,sender_id:me.id,content:'Shared '+kind+': '+file.name}).select('id').single();
+     if(sent.error)throw sent.error;messageId=sent.data.id;
+     var safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+     storagePath=channelId+'/'+me.id+'/'+Date.now()+'-'+safeName;
+     var uploaded=await sb.storage.from('message-resources').upload(storagePath,file,{contentType:file.type||'application/octet-stream',upsert:false});
+     if(uploaded.error)throw uploaded.error;
+     var added=await sb.from('message_resources').insert({message_id:messageId,resource_type:kind,title:file.name,storage_path:storagePath});
+     if(added.error)throw added.error;
+     status.textContent=(kind==='image'?'Image':kind==='pdf'?'PDF':'File')+' shared ✓';await refresh();
+    }catch(err){
+     if(storagePath)try{await sb.storage.from('message-resources').remove([storagePath]);}catch(cleanupError){}
+     if(messageId)try{await sb.from('messages').delete().eq('id',messageId).eq('sender_id',me.id);}catch(cleanupError){}
+     status.textContent='Upload failed: '+(err&&err.message?err.message:'Please try again.');
+    }finally{picker.disabled=false;picker.value='';}
    };
    box.querySelector('#dm-voice').onclick=function(){
     var Speech=window.SpeechRecognition||window.webkitSpeechRecognition,status=box.querySelector('#dm-status'),input=box.querySelector('#dm-text');
