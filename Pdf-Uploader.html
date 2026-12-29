@@ -77,7 +77,7 @@ let ACCESS_TOKEN=null, ADMIN_USER=null;
 let RESULT=[];
 document.body.classList.add('admin-locked');
 const authHeaders=()=>({'apikey':SB_KEY,'Authorization':'Bearer '+(ACCESS_TOKEN||SB_KEY),'Content-Type':'application/json'});
-async function acceptSession(session){
+async async function acceptSession(session){
  if(!session?.access_token)throw new Error('Login session nahi mila.');
  const r=await fetch(SB_URL+'/auth/v1/user',{headers:{'apikey':SB_KEY,'Authorization':'Bearer '+session.access_token}});
  if(!r.ok)throw new Error('Supabase user verify nahi hua.');
