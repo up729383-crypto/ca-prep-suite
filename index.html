@@ -6566,13 +6566,23 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Loading saved resources…</p>';
    var own=await sb.from('shared_resources').select('*').eq('uploader_id',me.id).order('created_at',{ascending:false});
    if(own.error){box.innerHTML='<p style="font-size:13px;font-weight:600;color:#b45309;margin-top:8px">Could not load your uploads: '+esc(own.error.message)+'</p>';return;}
-   var fr=await sb.from('friend_requests').select('from_id,to_id').eq('status','accepted').or('from_id.eq.'+me.id+',to_id.eq.'+me.id);
-   var friendIds=[...new Set((fr.data||[]).map(function(r){return r.from_id===me.id?r.to_id:r.from_id;}).filter(Boolean).filter(function(id){return id!==me.id;}))];
-   var shared=friendIds.length?await sb.from('shared_resources').select('*').in('uploader_id',friendIds).order('created_at',{ascending:false}):{data:[],error:null};
-   var all=(own.data||[]).concat(shared.data||[]).sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
+   // Render the current user's own uploads independently from friend lookups.
+   // A failing friend query must never hide resources that were successfully saved by this user.
+   var friendData=[],friendLoadError=null;
+   try{
+    var fr=await sb.from('friend_requests').select('from_id,to_id').eq('status','accepted').or('from_id.eq.'+me.id+',to_id.eq.'+me.id);
+    if(fr.error)throw fr.error;
+    var friendIds=[...new Set((fr.data||[]).map(function(r){return r.from_id===me.id?r.to_id:r.from_id;}).filter(Boolean).filter(function(id){return id!==me.id;}))];
+    if(friendIds.length){
+     var shared=await sb.from('shared_resources').select('*').in('uploader_id',friendIds).order('created_at',{ascending:false});
+     if(shared.error)throw shared.error;
+     friendData=shared.data||[];
+    }
+   }catch(friendErr){friendLoadError=friendErr;}
+   var all=(own.data||[]).concat(friendData).sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
    if(!all.length){box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">No shared items yet. Add the first link or PDF.</p>';return;}
    box.innerHTML='';
-   if(shared.error)box.innerHTML='<p style="font-size:12px;font-weight:600;color:#b45309;margin:8px 0">Your uploads are shown; some friends’ uploads could not be loaded.</p>';
+   if(friendLoadError)box.innerHTML='<p style="font-size:12px;font-weight:600;color:#b45309;margin:8px 0">Your uploads are shown; some friends’ uploads could not be loaded.</p>';
    all.forEach(function(r){
     var mine=r.uploader_id===me.id;
     var row=el('<div class="fr-row"><span style="flex:1;min-width:0"><a href="'+esc(r.url)+'" target="_blank" rel="noopener" style="font-weight:800;color:var(--navy);text-decoration:none">'+(r.kind==='pdf'?'📄 ':'🔗 ')+esc(r.title)+'</a><br><span style="font-size:12px;font-weight:600;color:var(--muted)">'+esc(r.uploader_name||'')+(mine?' (you)':'')+'</span></span>'+(mine?'<button class="fr-btn" data-act="edit">Edit Title</button><button class="fr-btn" data-act="del">Delete</button>':'')+'</div>');
