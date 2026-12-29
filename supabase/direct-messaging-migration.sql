@@ -28,8 +28,7 @@ create table if not exists public.messages (
   sender_id uuid not null references auth.users(id) on delete cascade,
   content text not null default '',
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-
+  updated_at timestamptz not null default now()
 );
 
 create index if not exists messages_channel_created_idx
@@ -271,10 +270,9 @@ using (
   end
 );
 
-revoke all on function public.dm_are_friends(uuid, uuid) from public, anon;
+revoke all on function public.dm_are_friends(uuid, uuid) from public, anon, authenticated;
 revoke all on function public.dm_is_channel_member(uuid, uuid) from public, anon;
 revoke all on function public.create_direct_channel(uuid) from public, anon;
-grant execute on function public.dm_are_friends(uuid, uuid) to authenticated;
 grant execute on function public.dm_is_channel_member(uuid, uuid) to authenticated;
 grant execute on function public.create_direct_channel(uuid) to authenticated;
 
