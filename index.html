@@ -6607,96 +6607,71 @@ var t;new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){bu
 build();hideOldTimer();render();setInterval(render,500);
 })();
 </script>
-<!-- VAULT CONNECT -->
+
+<!-- VAULT CONNECT v3 -->
 <script>
 (function(){
- var vcSb=null;
  function esc(x){return String(x||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
- function client(cb){
-   if(vcSb)return cb(vcSb);
-   var tries=0;
-   (function wait(){
-     if(window.__caSb){
-       vcSb=window.__caSb;
-       cb(vcSb);
-     } else if(++tries<50) setTimeout(wait,200);
-     else alert('Supabase load nahi hua, page refresh karo');
-   })();
- }
+ function client(cb){var t=0;(function w(){if(window.__caSb)cb(window.__caSb);else if(++t<75)setTimeout(w,200);else alert('Supabase load nahi hua, page refresh karo');})();}
  function closePage(){var p=document.getElementById('vault-connect-page');if(p)p.remove();}
  function openPage(){
-   closePage();
-   var page=document.createElement('div');
-   page.id='vault-connect-page';
-   page.style.cssText='position:fixed;inset:0;z-index:9998;overflow:auto;background:var(--bg,#eef2ff);padding:20px';
-   page.innerHTML='<div style="max-width:900px;margin:0 auto">'
-     +'<button id="vc-back" class="fr-btn">← Back</button>'
-     +'<div class="fr-card" style="margin-top:16px"><h3 style="color:var(--navy);margin:0">🔐 Vault Connect</h3>'
-     +'<p style="font-size:12px;font-weight:600;color:var(--muted);margin-top:6px">Links and PDFs you upload here are visible only to you and your connected friends.</p>'
-     +'<form id="vc-link-form" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><input class="fr-input" id="vc-title" placeholder="Title (e.g. Audit Chapter 2 Notes)" style="flex:1;min-width:150px"><input class="fr-input" id="vc-url" placeholder="Link https://..." style="flex:2;min-width:190px"><button class="fr-btn gold" type="submit">Upload Link</button></form>'
-     +'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><input class="fr-input" id="vc-pdf-title" placeholder="PDF title (optional)" style="flex:1;min-width:150px"><label class="fr-btn" style="display:inline-flex;align-items:center;cursor:pointer">Upload PDF<input id="vc-pdf" type="file" accept="application/pdf" style="display:none"></label></div>'
-     +'<p id="vc-msg" style="font-size:13px;font-weight:700;color:var(--muted);margin-top:10px"></p>'
-     +'<div id="vc-list"></div></div></div>';
-   document.body.appendChild(page);
-   page.querySelector('#vc-back').onclick=closePage;
-   client(function(sb){ bind(sb,page); load(sb,page); });
+  closePage();
+  var page=document.createElement('div');page.id='vault-connect-page';
+  page.style.cssText='position:fixed;inset:0;z-index:9998;overflow:auto;background:var(--bg,#eef2ff);padding:20px';
+  page.innerHTML='<div style="max-width:900px;margin:0 auto"><button id="vc-back" class="fr-btn">← Back</button>'
+  +'<div class="fr-card" style="margin-top:16px"><h3 style="color:var(--navy);margin:0">🔐 Vault Connect <span style="font-size:11px;color:var(--muted)">v3</span></h3>'
+  +'<p style="font-size:12px;font-weight:600;color:var(--muted);margin-top:6px">Links and PDFs you upload here are visible only to you and your connected friends.</p>'
+  +'<form id="vc-link-form" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><input class="fr-input" id="vc-title" placeholder="Title" style="flex:1;min-width:150px"><input class="fr-input" id="vc-url" placeholder="Link https://..." style="flex:2;min-width:190px"><button class="fr-btn gold" type="submit">Upload Link</button></form>'
+  +'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><input class="fr-input" id="vc-pdf-title" placeholder="PDF title (optional)" style="flex:1;min-width:150px"><label class="fr-btn" style="display:inline-flex;align-items:center;cursor:pointer">Upload PDF<input id="vc-pdf" type="file" accept="application/pdf" style="display:none"></label><button class="fr-btn" id="vc-refresh" type="button">↻ Refresh List</button></div>'
+  +'<p id="vc-msg" style="font-size:13px;font-weight:700;color:var(--muted);margin-top:10px"></p><div id="vc-list"></div></div></div>';
+  document.body.appendChild(page);
+  page.querySelector('#vc-back').onclick=closePage;
+  client(function(sb){bind(sb,page);load(sb,page);});
  }
- async function me(sb){if(window.__caMe)return window.__caMe;var r=await sb.auth.getSession();return (r.data&&r.data.session)?r.data.session.user:null;}
+ function me(){return window.__caMe||null;}
  async function load(sb,page){
-   var box=page.querySelector('#vc-list'); if(!box)return;
-   box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Loading Vault Connect...</p>';
-   var user=await me(sb);
+  var box=page.querySelector('#vc-list');if(!box)return;
+  box.innerHTML='<p style="font-size:13px;font-weight:700;color:var(--muted);margin-top:8px">Loading Vault Connect...</p>';
+  try{
+   var user=me();
+   if(!user){var r=await sb.auth.getSession();user=r.data&&r.data.session?r.data.session.user:null;}
    if(!user){box.innerHTML='<p style="font-weight:700;color:var(--muted)">Log in to see Vault Connect.</p>';return;}
    var res=await sb.from('vault_connect_items').select('*').order('created_at',{ascending:false});
-   if(res.error){box.innerHTML='<p style="font-size:13px;font-weight:600;color:#b91c1c;margin-top:8px">'+esc(res.error.message)+'</p>';return;}
+   if(res.error){box.innerHTML='<p style="font-size:13px;font-weight:700;color:#b91c1c;margin-top:8px">'+esc(res.error.message)+'</p>';return;}
    if(!res.data.length){box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Nothing in Vault Connect yet. Add the first link or PDF.</p>';return;}
-   box.innerHTML='';
+   box.innerHTML='<p style="font-size:12px;font-weight:700;color:var(--muted);margin-top:10px">'+res.data.length+' item(s)</p>';
    res.data.forEach(function(r){
-     var mine=r.uploader_id===user.id;
-     var row=document.createElement('div');row.className='fr-row';
-     row.innerHTML='<span style="flex:1;min-width:0"><a href="'+esc(r.url)+'" target="_blank" rel="noopener" style="font-weight:800;color:var(--navy);text-decoration:none">'+(r.kind==='pdf'?'📄 ':'🔗 ')+esc(r.title)+'</a><br><span style="font-size:12px;font-weight:600;color:var(--muted)">'+esc(r.uploader_name||'')+(mine?' (you)':'')+'</span></span>'+(mine?'<button class="fr-btn" data-act="del">Delete</button>':'');
-     if(mine)row.querySelector('[data-act=del]').onclick=async function(){
-       if(!confirm('Delete this item? '+r.title))return;
-       if(r.storage_path)await sb.storage.from('shared-pdfs').remove([r.storage_path]);
-       var d=await sb.from('vault_connect_items').delete().eq('id',r.id).eq('uploader_id',user.id);
-       if(d.error)alert(d.error.message); load(sb,page);
-     };
-     box.appendChild(row);
+    var mine=r.uploader_id===user.id;
+    var row=document.createElement('div');row.className='fr-row';
+    row.innerHTML='<span style="flex:1;min-width:0"><a href="'+esc(r.url)+'" target="_blank" rel="noopener" style="font-weight:800;color:var(--navy);text-decoration:none">'+(r.kind==='pdf'?'📄 ':'🔗 ')+esc(r.title)+'</a><br><span style="font-size:12px;font-weight:600;color:var(--muted)">'+esc(r.uploader_name||'')+(mine?' (you)':'')+'</span></span>'+(mine?'<button class="fr-btn" data-act="del">Delete</button>':'');
+    if(mine)row.querySelector('[data-act=del]').onclick=async function(){if(!confirm('Delete this item? '+r.title))return;if(r.storage_path)await sb.storage.from('shared-pdfs').remove([r.storage_path]);var d=await sb.from('vault_connect_items').delete().eq('id',r.id).eq('uploader_id',user.id);if(d.error)alert(d.error.message);load(sb,page);};
+    box.appendChild(row);
    });
+  }catch(e){box.innerHTML='<p style="font-size:13px;font-weight:700;color:#b91c1c;margin-top:8px">'+esc(e.message||e)+'</p>';}
  }
  function bind(sb,page){
-   var msg=page.querySelector('#vc-msg');
-   page.querySelector('#vc-link-form').onsubmit=async function(e){
-     e.preventDefault();
-     var user=await me(sb); if(!user)return alert('Pehle login karo');
-     var title=page.querySelector('#vc-title').value.trim(),url=page.querySelector('#vc-url').value.trim();
-     if(!title||!/^https?:\/\//i.test(url)){msg.textContent='Please enter both a title and a valid link (https://...).';return;}
-     var r=await sb.from('vault_connect_items').insert({uploader_id:user.id,uploader_name:(user.user_metadata&&user.user_metadata.name)||user.email.split('@')[0],title:title,kind:'link',url:url});
-     msg.textContent=r.error?r.error.message:'Link added to Vault Connect ✓';
-     if(!r.error){page.querySelector('#vc-title').value='';page.querySelector('#vc-url').value='';load(sb,page);}
-   };
-   page.querySelector('#vc-pdf').onchange=async function(e){
-     var f=e.target.files[0]; if(!f)return;
-     var user=await me(sb); if(!user)return alert('Pehle login karo');
-     if(f.type!=='application/pdf'){msg.textContent='Only PDF files are allowed.';return;}
-     if(f.size>20*1024*1024){msg.textContent='Please keep the PDF under 20 MB.';return;}
-     var title=page.querySelector('#vc-pdf-title').value.trim()||f.name.replace(/\.pdf$/i,'');
-     msg.textContent='Uploading...';
-     var path=user.id+'/vault-'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-     var up=await sb.storage.from('shared-pdfs').upload(path,f,{contentType:'application/pdf'});
-     if(up.error){msg.textContent=up.error.message;return;}
-     var pub=sb.storage.from('shared-pdfs').getPublicUrl(path);
-     var r=await sb.from('vault_connect_items').insert({uploader_id:user.id,uploader_name:(user.user_metadata&&user.user_metadata.name)||user.email.split('@')[0],title:title,kind:'pdf',url:pub.data.publicUrl,storage_path:path});
-     msg.textContent=r.error?r.error.message:'PDF added to Vault Connect ✓';
-     if(!r.error){page.querySelector('#vc-pdf-title').value='';e.target.value='';load(sb,page);}
-   };
+  var msg=page.querySelector('#vc-msg');
+  page.querySelector('#vc-refresh').onclick=function(){load(sb,page);};
+  page.querySelector('#vc-link-form').onsubmit=async function(e){e.preventDefault();var user=me();if(!user)return alert('Pehle login karo');
+   var title=page.querySelector('#vc-title').value.trim(),url=page.querySelector('#vc-url').value.trim();
+   if(!title||!/^https?:\/\//i.test(url)){msg.textContent='Please enter both a title and a valid link (https://...).';return;}
+   var r=await sb.from('vault_connect_items').insert({uploader_id:user.id,uploader_name:(user.user_metadata&&user.user_metadata.name)||user.email.split('@')[0],title:title,kind:'link',url:url});
+   msg.textContent=r.error?r.error.message:'Link added to Vault Connect ✓';
+   if(!r.error){page.querySelector('#vc-title').value='';page.querySelector('#vc-url').value='';load(sb,page);}};
+  page.querySelector('#vc-pdf').onchange=async function(e){var f=e.target.files[0];if(!f)return;var user=me();if(!user)return alert('Pehle login karo');
+   if(f.type!=='application/pdf'){msg.textContent='Only PDF files are allowed.';return;}
+   if(f.size>20*1024*1024){msg.textContent='Please keep the PDF under 20 MB.';return;}
+   var title=page.querySelector('#vc-pdf-title').value.trim()||f.name.replace(/\.pdf$/i,'');
+   msg.textContent='Uploading...';
+   var path=user.id+'/vault-'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+   var up=await sb.storage.from('shared-pdfs').upload(path,f,{contentType:'application/pdf'});
+   if(up.error){msg.textContent=up.error.message;return;}
+   var pub=sb.storage.from('shared-pdfs').getPublicUrl(path);
+   var r=await sb.from('vault_connect_items').insert({uploader_id:user.id,uploader_name:(user.user_metadata&&user.user_metadata.name)||user.email.split('@')[0],title:title,kind:'pdf',url:pub.data.publicUrl,storage_path:path});
+   msg.textContent=r.error?r.error.message:'PDF added to Vault Connect ✓';
+   if(!r.error){page.querySelector('#vc-pdf-title').value='';e.target.value='';load(sb,page);}};
  }
- document.addEventListener('click',function(e){
-   var btn=e.target.closest('button');
-   if(btn&&btn.textContent.trim()==='Vault Connect'){
-     e.preventDefault();e.stopPropagation();openPage();
-   }
- },true);
+ document.addEventListener('click',function(e){var btn=e.target.closest('button');if(btn&&btn.textContent.trim()==='Vault Connect'){e.preventDefault();e.stopPropagation();openPage();}},true);
 })();
 </script>
 </body>
