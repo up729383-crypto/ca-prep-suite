@@ -29,9 +29,7 @@ create table if not exists public.messages (
   content text not null default '',
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint messages_content_or_resource check (length(trim(content)) > 0 or exists (
-    select 1 from public.message_resources mr where mr.message_id = id
-  ))
+
 );
 
 create index if not exists messages_channel_created_idx
