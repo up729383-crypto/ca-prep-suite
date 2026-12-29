@@ -6390,17 +6390,19 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   return acc;
  }
 
- var activeDm = null, dmRealtime = null, dmOpenToken = 0;
+ var activeDm = null, dmRealtime = null, dmOpenToken = 0, dmHomeParent = null;
  function closeDirectChat(){
   dmOpenToken++;activeDm=null;
   if(dmRealtime){try{sb.removeChannel(dmRealtime);}catch(e){}dmRealtime=null;}
-  var box=document.getElementById('dm-chat');if(box){box.classList.remove('is-open');box.removeAttribute('aria-modal');box.removeAttribute('role');box.innerHTML='';}document.body.classList.remove('dm-modal-open');
+  var box=document.getElementById('dm-chat');if(box){box.classList.remove('is-open');box.removeAttribute('aria-modal');box.removeAttribute('role');box.innerHTML='';if(dmHomeParent&&box.parentNode!==dmHomeParent)dmHomeParent.appendChild(box);}dmHomeParent=null;document.body.classList.remove('dm-modal-open');
  }
  document.addEventListener('keydown',function(e){if(e.key==='Escape'){var box=document.getElementById('dm-chat');if(box&&box.classList.contains('is-open'))closeDirectChat();}});
  async function openDirectChat(root, friend){
   var box=root.querySelector('#dm-chat');
   if(!box)return;
   var openToken=++dmOpenToken;
+  if(!dmHomeParent)dmHomeParent=box.parentNode;
+  if(box.parentNode!==document.body)document.body.appendChild(box);
   box.classList.add('is-open');document.body.classList.add('dm-modal-open');
   box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Chat with '+(friend.name||friend.email));
   if(dmRealtime){try{sb.removeChannel(dmRealtime);}catch(e){}dmRealtime=null;}
@@ -6888,6 +6890,28 @@ body.dm-modal-open{overflow:hidden!important;overscroll-behavior:none}
  #dm-chat #dm-text{min-height:44px!important;max-height:17dvh!important;padding:10px 13px!important}
  #dm-chat #dm-send>div{gap:6px!important}
  #dm-chat #dm-send .fr-btn{min-height:36px!important;padding:7px 9px!important}
+}
+@media(prefers-reduced-motion:reduce){#dm-chat .dm-dialog{animation:none!important}}
+</style>
+
+
+
+<style id="dm-responsive-modal-final">
+html.dm-modal-open,body.dm-modal-open{overflow:hidden!important;overscroll-behavior:none!important}
+body.dm-modal-open{touch-action:pan-y}
+#dm-chat{box-sizing:border-box!important}
+#dm-chat.is-open{position:fixed!important;inset:0!important;width:100vw!important;height:100vh!important;height:100svh!important;height:100dvh!important;padding:20px!important;display:flex!important;align-items:center!important;justify-content:center!important;z-index:2147483000!important;background:rgba(7,13,24,.42)!important;overflow:hidden!important}
+#dm-chat .dm-backdrop{position:absolute!important;inset:0!important;background:rgba(7,13,24,.58)!important;backdrop-filter:blur(14px) saturate(.8)!important;-webkit-backdrop-filter:blur(14px) saturate(.8)!important}
+#dm-chat .dm-dialog{position:relative!important;z-index:1!important;width:min(940px,calc(100vw - 40px))!important;height:min(820px,calc(100dvh - 40px))!important;max-width:940px!important;max-height:calc(100dvh - 40px)!important;min-height:0!important;margin:0!important;border:1px solid rgba(255,255,255,.16)!important;border-radius:22px!important;overflow:hidden!important;display:flex!important;flex-direction:column!important;box-shadow:0 28px 100px rgba(0,0,0,.42)!important}
+#dm-chat .dm-dialog-head{flex:0 0 auto!important}
+#dm-chat #dm-messages{flex:1 1 0!important;height:0!important;min-height:0!important;max-height:none!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+#dm-chat #dm-send{flex:0 0 auto!important;max-height:48dvh!important;overflow-y:auto!important;padding-bottom:max(14px,env(safe-area-inset-bottom))!important}
+@media(max-width:700px){
+ #dm-chat.is-open{inset:0!important;width:100vw!important;height:100vh!important;height:100svh!important;height:100dvh!important;padding:0!important;align-items:stretch!important;justify-content:stretch!important}
+ #dm-chat .dm-dialog{width:100%!important;height:100vh!important;height:100svh!important;height:100dvh!important;max-width:none!important;max-height:none!important;min-height:0!important;border:0!important;border-radius:0!important}
+ #dm-chat .dm-dialog-head{padding-top:calc(10px + env(safe-area-inset-top))!important}
+ #dm-chat #dm-messages{min-height:0!important;padding-bottom:16px!important}
+ #dm-chat #dm-send{max-height:48dvh!important;padding-bottom:calc(10px + env(safe-area-inset-bottom))!important}
 }
 @media(prefers-reduced-motion:reduce){#dm-chat .dm-dialog{animation:none!important}}
 </style>
