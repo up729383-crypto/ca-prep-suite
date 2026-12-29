@@ -6641,9 +6641,10 @@ build();hideOldTimer();render();setInterval(render,500);
    page.querySelector('#vc-back').onclick=closePage;
    client(function(sb){ bind(sb,page); load(sb,page); });
  }
- async function me(sb){var r=await sb.auth.getUser();return r.data?r.data.user:null;}
+ async function me(sb){var r=await sb.auth.getSession();return (r.data&&r.data.session)?r.data.session.user:null;}
  async function load(sb,page){
    var box=page.querySelector('#vc-list'); if(!box)return;
+   box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Loading Vault Connect...</p>';
    var user=await me(sb);
    if(!user){box.innerHTML='<p style="font-weight:700;color:var(--muted)">Log in to see Vault Connect.</p>';return;}
    var res=await sb.from('vault_connect_items').select('*').order('created_at',{ascending:false});
