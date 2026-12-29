@@ -6249,6 +6249,15 @@ Answer: ${B}`:H:B;if(!K)continue;let Y=lo(f),S=S4(u.chapter);if(S===null){let C=
 .dm-link-row{padding-top:4px}
 .dm-link-row .fr-btn{min-height:36px;padding:6px 12px;font-size:12px}
 </style>
+<style id="dm-smooth-open">
+.dm-opening-card{display:flex;align-items:center;gap:11px;min-height:84px;padding:18px 20px;margin-top:14px;border:1px solid rgba(151,164,255,.25);border-radius:20px;background:linear-gradient(135deg,#171b3b,#202440);color:#e7eaff;font-weight:700;animation:dmOpenFade .22s ease-out both}
+.dm-opening-dot{width:11px;height:11px;border-radius:50%;background:#8c80ff;box-shadow:0 0 0 6px rgba(140,128,255,.15);animation:dmPulse 1s ease-in-out infinite}
+.dm-chat-enter{animation:dmCardEnter .34s cubic-bezier(.2,.75,.25,1) both;transform-origin:top center}
+@keyframes dmCardEnter{from{opacity:0;transform:translateY(14px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes dmOpenFade{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@keyframes dmPulse{0%,100%{opacity:.65;transform:scale(.88)}50%{opacity:1;transform:scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.dm-opening-card,.dm-chat-enter,.dm-opening-dot{animation:none!important}}
+</style>
 <script>
 (function(){
  var openWeeks=new Set();
@@ -6453,7 +6462,9 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   var openToken=++dmOpenToken;
   if(dmRealtime){try{sb.removeChannel(dmRealtime);}catch(e){}dmRealtime=null;}
   activeDm=friend;
-  box.innerHTML='<div class="fr-card"><p style="font-weight:800;color:var(--navy)">Opening secure chat…</p></div>';
+  box.innerHTML='<div class="dm-opening-card"><span class="dm-opening-dot"></span><span>Opening your private chat…</span></div>';
+  box.classList.add('dm-chat-opening');
+  if(box.scrollIntoView)box.scrollIntoView({behavior:'smooth',block:'nearest'});
   var made=await sb.rpc('create_direct_channel',{p_other_user:friend.id});
   if(openToken!==dmOpenToken)return;
   if(made.error){box.innerHTML='<div class="fr-card" style="color:#b91c1c">'+esc(made.error.message)+'</div>';return;}
@@ -6484,6 +6495,9 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    list.scrollTop=list.scrollHeight;
   }
   box.innerHTML='<div class="fr-card dm-chat-card" style="margin-top:14px"><div class="dm-study-brand"><div class="dm-avatar">📚</div><div class="dm-person"><strong>'+esc(friend.name||friend.email)+'</strong><span>1-to-1 Study Chat · Private</span></div><button type="button" class="dm-refresh" id="dm-refresh">↻</button></div><div class="dm-study-hint">Study together, share notes and keep your preparation moving.</div><div id="dm-messages" aria-live="polite"></div><form id="dm-send" class="dm-composer"><div class="dm-compose-field"><textarea id="dm-text" class="fr-input" rows="2" maxlength="5000" placeholder="Message your study partner…" aria-label="Message"></textarea><div class="dm-compose-tools"><label class="dm-icon-btn dm-file-label" title="Attach PDF" aria-label="Attach PDF">📎<input id="dm-pdf" type="file" accept="application/pdf,.pdf"></label><button type="button" class="dm-icon-btn" id="dm-link-toggle" title="Share link" aria-label="Share link">🔗</button><button class="dm-send-small" type="submit">Send ➤</button></div></div><div class="dm-link-row" id="dm-link-row" hidden><input id="dm-link-title" class="fr-input" placeholder="Link title" aria-label="Link title"><input id="dm-link-url" class="fr-input" type="url" placeholder="https://…" aria-label="Link URL"><button type="button" class="fr-btn" id="dm-link-send">Share link</button></div><p id="dm-status" role="status"></p></form></div>';
+  box.classList.remove('dm-chat-opening');
+  var chatCard=box.querySelector('.dm-chat-card');
+  if(chatCard){chatCard.classList.add('dm-chat-enter');if(box.scrollIntoView)box.scrollIntoView({behavior:'smooth',block:'nearest'});}
   box.querySelector('#dm-refresh').onclick=refresh;
   box.querySelector('#dm-link-toggle').onclick=function(){var row=box.querySelector('#dm-link-row');row.hidden=!row.hidden;if(!row.hidden)box.querySelector('#dm-link-url').focus();};
   box.querySelector('#dm-send').onsubmit=async function(e){
