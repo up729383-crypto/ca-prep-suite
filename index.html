@@ -6391,10 +6391,18 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
  }
 
  var activeDm = null, dmRealtime = null, dmOpenToken = 0;
+ function closeDirectChat(){
+  dmOpenToken++;activeDm=null;
+  if(dmRealtime){try{sb.removeChannel(dmRealtime);}catch(e){}dmRealtime=null;}
+  var box=document.getElementById('dm-chat');if(box){box.classList.remove('is-open');box.removeAttribute('aria-modal');box.removeAttribute('role');box.innerHTML='';}
+ }
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'){var box=document.getElementById('dm-chat');if(box&&box.classList.contains('is-open'))closeDirectChat();}});
  async function openDirectChat(root, friend){
   var box=root.querySelector('#dm-chat');
   if(!box)return;
   var openToken=++dmOpenToken;
+  box.classList.add('is-open');
+  box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Chat with '+(friend.name||friend.email));
   if(dmRealtime){try{sb.removeChannel(dmRealtime);}catch(e){}dmRealtime=null;}
   activeDm=friend;
   box.innerHTML='<div class="fr-card"><p style="font-weight:800;color:var(--navy)">Opening secure chat…</p></div>';
@@ -6427,7 +6435,9 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    if(!res.data||!res.data.length)list.innerHTML='<p style="color:var(--muted);font-weight:600">No messages yet. Send a message or resource below.</p>';
    list.scrollTop=list.scrollHeight;
   }
-  box.innerHTML='<div class="fr-card" style="margin-top:14px"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3 style="color:var(--navy);font-weight:900">Chat with '+esc(friend.name||friend.email)+'</h3><button type="button" class="fr-btn" id="dm-refresh">Refresh</button></div><div id="dm-messages" style="max-height:420px;overflow:auto;margin-top:12px"></div><form id="dm-send" style="display:grid;gap:8px;margin-top:12px"><textarea id="dm-text" class="fr-input" rows="3" maxlength="5000" placeholder="Write a message…" style="width:100%;padding:10px"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="fr-btn gold" type="submit">Send message</button><label class="fr-btn">Share PDF<input id="dm-pdf" type="file" accept="application/pdf" style="display:none"></label></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="dm-link-title" class="fr-input" placeholder="Link title" style="flex:1;min-width:120px"><input id="dm-link-url" class="fr-input" type="url" placeholder="https://…" style="flex:2;min-width:160px"><button type="button" class="fr-btn" id="dm-link-send">Share link</button></div><p id="dm-status" style="font-size:12px;color:var(--muted);font-weight:700"></p></form></div>';
+  box.innerHTML='<div class="dm-backdrop" data-dm-close></div><div class="fr-card dm-dialog"><div class="dm-dialog-head"><h3 style="color:var(--navy);font-weight:900">Chat with '+esc(friend.name||friend.email)+'</h3><div style="display:flex;gap:8px"><button type="button" class="fr-btn" id="dm-refresh">Refresh</button><button type="button" class="fr-btn" id="dm-close" aria-label="Close chat">✕</button></div></div><div id="dm-messages" style="max-height:420px;overflow:auto;margin-top:12px"></div><form id="dm-send" style="display:grid;gap:8px;margin-top:12px"><textarea id="dm-text" class="fr-input" rows="3" maxlength="5000" placeholder="Write a message…" style="width:100%;padding:10px"></textarea><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="fr-btn gold" type="submit">Send message</button><label class="fr-btn">Share PDF<input id="dm-pdf" type="file" accept="application/pdf" style="display:none"></label></div><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="dm-link-title" class="fr-input" placeholder="Link title" style="flex:1;min-width:120px"><input id="dm-link-url" class="fr-input" type="url" placeholder="https://…" style="flex:2;min-width:160px"><button type="button" class="fr-btn" id="dm-link-send">Share link</button></div><p id="dm-status" style="font-size:12px;color:var(--muted);font-weight:700"></p></form></div>';
+  box.querySelector('#dm-close').onclick=closeDirectChat;
+  box.querySelector('[data-dm-close]').onclick=closeDirectChat;
   box.querySelector('#dm-refresh').onclick=refresh;
   box.querySelector('#dm-send').onsubmit=async function(e){
    e.preventDefault();var text=box.querySelector('#dm-text').value.trim(),status=box.querySelector('#dm-status');
@@ -6738,6 +6748,21 @@ build();hideOldTimer();render();setInterval(render,500);
  #dm-send .fr-btn{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){#dm-chat,.dm-message,.dm-resource-link,#fr-list .fr-row{animation:none!important;transition:none!important}#dm-messages{scroll-behavior:auto}}
+</style>
+<style id="dm-popup-modal">#dm-chat{display:none!important}
+#dm-chat.is-open{display:block!important;position:fixed!important;inset:0!important;z-index:1000000!important;margin:0!important;padding:24px!important;display:flex!important;align-items:center!important;justify-content:center!important}
+#dm-chat .dm-backdrop{position:absolute;inset:0;background:rgba(4,8,20,.68);backdrop-filter:blur(5px);animation:dm-enter .18s ease-out}
+#dm-chat .dm-dialog{position:relative;z-index:1;width:min(760px,100%);max-height:min(88dvh,900px);margin:0!important;display:flex;flex-direction:column;overflow:hidden;border-radius:22px!important;box-shadow:0 28px 90px rgba(0,0,0,.38)!important;animation:dm-enter .2s ease-out}
+#dm-chat .dm-dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line);background:linear-gradient(135deg,rgba(212,175,55,.12),rgba(255,255,255,.025))}
+#dm-chat #dm-messages{height:min(52vh,520px);min-height:220px;flex:1;margin:0!important}
+#dm-chat #dm-send{flex-shrink:0}
+@media(max-width:640px){
+ #dm-chat.is-open{padding:0!important;align-items:stretch}
+ #dm-chat .dm-dialog{width:100%;height:100dvh;max-height:100dvh;border-radius:0!important}
+ #dm-chat .dm-dialog-head{padding:calc(12px + env(safe-area-inset-top)) 13px 12px}
+ #dm-chat #dm-messages{height:auto;min-height:0;max-height:none;flex:1}
+ #dm-chat #dm-send{padding-bottom:calc(11px + env(safe-area-inset-bottom))}
+}
 </style>
 
 </body>
