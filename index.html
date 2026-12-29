@@ -6402,8 +6402,7 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
     +'<h3 style="color:var(--navy);margin:20px 0 0">My Friends</h3><div id="fr-list"></div></div>'
     +'<div class="fr-card" style="margin-top:16px"><h3 style="color:var(--navy);margin:0">📚 Shared Resources</h3>'
     +'<p style="font-size:12px;font-weight:600;color:var(--muted);margin-top:6px">Share links and PDFs with your friends. Only the uploader can edit the title or delete an item.</p>'
-    +'<form id="sr-link-form" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><input class="fr-input" id="sr-title" placeholder="Title (e.g. Costing RTP)" style="flex:1;min-width:150px"><input class="fr-input" id="sr-url" placeholder="Link https://..." style="flex:2;min-width:190px"><button class="fr-btn gold" type="submit" style="min-height:44px">Add Link</button></form>'
-    +'<div id="sr-msg" style="font-size:13px;font-weight:700;color:var(--muted);min-height:18px;margin-top:8px"></div><div id="sr-list"></div></div>';
+    +'<div id="sr-list"></div></div>';
    root.querySelector('#fr-logout').onclick=async function(){try{await sb.from('profiles').update({is_timer_running:false,timer_start_time:null,accumulated_seconds:todayTotal(),active_subject:null,status:'offline'}).eq('id',me.id);}catch(e){}sb.auth.signOut();};
    root.querySelector('#fr-add').onsubmit=async function(e){
     e.preventDefault();var email=root.querySelector('#fr-email').value.trim().toLowerCase(),msg=root.querySelector('#fr-msg');
@@ -6415,15 +6414,6 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
     if(!r.error)root.querySelector('#fr-email').value='';
    };
   }
-   var lf=root.querySelector('#sr-link-form');
-   if(lf&&!lf.dataset.bound){lf.dataset.bound='1';lf.onsubmit=async function(e){
-    e.preventDefault();
-    var title=root.querySelector('#sr-title').value.trim(),url=root.querySelector('#sr-url').value.trim(),msg=root.querySelector('#sr-msg');
-    if(!title||!/^https?:\/\//i.test(url)){msg.textContent='Please enter both a title and a valid link (https://...).';return;}
-    var r=await sb.from('shared_resources').insert({uploader_id:me.id,uploader_name:myName(),title:title,kind:'link',url:url});
-    msg.textContent=r.error?r.error.message:'Link shared ✓';
-    if(!r.error){root.querySelector('#sr-title').value='';root.querySelector('#sr-url').value='';renderFriends(root);}
-   };}
   var reqs=await sb.from('friend_requests').select('*').eq('to_id',me.id).eq('status','pending');
   var rbox=root.querySelector('#fr-reqs');
   if(rbox){rbox.innerHTML=(!reqs.data||!reqs.data.length)?'<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">No pending requests.</p>':'';
@@ -6450,7 +6440,7 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    var friendRes=ids.length?await sb.from('shared_resources').select('*').in('uploader_id',ids).order('created_at',{ascending:false}):{data:[],error:null};
    var resData=(ownRes.data||[]).concat(friendRes.data||[]).sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
    if(ownRes.error){srbox.innerHTML='<p style="font-size:13px;font-weight:600;color:#b45309;margin-top:8px">Could not load your uploads: '+esc(ownRes.error.message)+'</p>';}
-   else if(!resData.length){srbox.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Nothing shared yet. Add the first link or PDF.</p>';}
+   else if(!resData.length){srbox.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Nothing shared yet.</p>';}
    else{srbox.innerHTML='';if(friendRes.error)srbox.innerHTML='<p style="font-size:12px;font-weight:600;color:#b45309;margin:8px 0">Your uploads are shown; some friends’ uploads could not be loaded.</p>';resData.forEach(function(r){
     var mine=r.uploader_id===me.id;
     var row=el('<div class="fr-row"><span style="flex:1;min-width:0"><a href="'+esc(r.url)+'" target="_blank" rel="noopener" style="font-weight:800;color:var(--navy);text-decoration:none">'+(r.kind==='pdf'?'📄 ':'🔗 ')+esc(r.title)+'</a><br><span style="font-size:12px;font-weight:600;color:var(--muted)">'+esc(r.uploader_name||'')+(mine?' (you)':'')+'</span></span>'+(mine?'<button class="fr-btn" data-act="edit">Edit Title</button><button class="fr-btn" data-act="del">Delete</button>':'')+'</div>');
