@@ -6479,7 +6479,9 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   }
  }
  async function renderResourcesPage(root){
-  if(!me){root.innerHTML='<div class="fr-card"><p style="font-weight:700;color:var(--muted)">Log in to see shared resources.</p></div>';return;}
+  if(root.dataset.loading==='1')return;
+  root.dataset.loading='1';
+  if(!me){root.innerHTML='<div class="fr-card"><p style="font-weight:700;color:var(--muted)">Log in to see shared resources.</p></div>';delete root.dataset.loading;return;}
   root.innerHTML='<div class="fr-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="color:var(--navy);margin:0">📚 Shared Resources</h3><button class="fr-btn" id="sr2-refresh" type="button">Refresh</button></div>'
    +'<p style="font-size:12px;font-weight:600;color:var(--muted);margin-top:6px">Share links and PDFs with your friends. Only the uploader can edit the title or delete an item.</p>'
    +'<form id="sr2-link-form" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><input class="fr-input" id="sr2-title" placeholder="Title" style="flex:1;min-width:150px"><input class="fr-input" id="sr2-url" placeholder="Link https://..." style="flex:2;min-width:190px"><button class="fr-btn gold" type="submit" style="min-height:44px">Add Link</button></form>'
@@ -6512,12 +6514,12 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Loading shared resources…</p>';
   // Always fetch the signed-in user's own uploads independently of friend data.
   var own=await sb.from('shared_resources').select('*').eq('uploader_id',me.id).order('created_at',{ascending:false});
-  if(own.error){box.innerHTML='<p style="font-size:13px;font-weight:600;color:#b45309;margin-top:8px">Could not load your uploads: '+esc(own.error.message)+'</p>';return;}
+  if(own.error){box.innerHTML='<p style="font-size:13px;font-weight:600;color:#b45309;margin-top:8px">Could not load your uploads: '+esc(own.error.message)+'</p>';delete root.dataset.loading;return;}
   var fr=await sb.from('friend_requests').select('from_id,to_id').eq('status','accepted').or('from_id.eq.'+me.id+',to_id.eq.'+me.id);
   var friendIds=[...new Set((fr.data||[]).map(function(r){return r.from_id===me.id?r.to_id:r.from_id;}).filter(Boolean).filter(function(id){return id!==me.id;}))];
   var shared=friendIds.length?await sb.from('shared_resources').select('*').in('uploader_id',friendIds).order('created_at',{ascending:false}):{data:[],error:null};
   var all=(own.data||[]).concat(shared.data||[]).sort(function(a,b){return new Date(b.created_at)-new Date(a.created_at);});
-  if(!all.length){box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Nothing shared yet. Add the first link or PDF.</p>';return;}
+  if(!all.length){box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Nothing shared yet. Add the first link or PDF.</p>';delete root.dataset.loading;return;}
   box.innerHTML='';
   if(shared.error)box.innerHTML='<p style="font-size:12px;font-weight:600;color:#b45309;margin:8px 0">Your uploads are shown; some friends’ uploads could not be loaded.</p>';
   all.forEach(function(r){
@@ -6529,13 +6531,14 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    }
    box.appendChild(row);
   });
+  delete root.dataset.loading;
  }
 
  function tick(){
   var root=document.getElementById('friends-root');
   if(root&&!root.dataset.frRendered){root.dataset.frRendered='1';renderFriends(root);}
   var rr=document.getElementById('resources-root');
-  if(rr&&(!rr.dataset.done||!rr.querySelector('#sr2-list')||!rr.querySelector('#sr2-list').children.length)){rr.dataset.done='1';if(sb)renderResourcesPage(rr);else rr.innerHTML='<div class="fr-card"><p style="font-weight:700;color:var(--muted)">Loading...</p></div>';}
+  if(rr&&!rr.dataset.loading&&(!rr.dataset.done||!rr.querySelector('#sr2-list')||!rr.querySelector('#sr2-list').children.length)){rr.dataset.done='1';if(sb)renderResourcesPage(rr);else rr.innerHTML='<div class="fr-card"><p style="font-weight:700;color:var(--muted)">Loading...</p></div>';}
   var ir=document.getElementById('install-root');
   if(ir&&!ir.dataset.done){ir.dataset.done='1';ir.innerHTML='<div class="fr-card"><h3 style="font-size:18px;font-weight:900;color:var(--navy)">📱 Install on mobile</h3><p style="margin-top:10px;font-weight:700;color:var(--muted);line-height:1.7"><b>Android (Chrome):</b> Tap the <b>⋮ (three dots)</b> at the top right → choose <b>Add to Home screen</b> or <b>Install app</b> → tap <b>Add / Install</b>. An icon will appear on your home screen and it will open like an app.<br><br><b>iPhone (Safari):</b> Tap the <b>Share</b> button at the bottom (square with an arrow) → scroll down and choose <b>Add to Home Screen</b> → tap <b>Add</b>.</p></div><div class="fr-card" style="margin-top:16px"><h3 style="font-size:18px;font-weight:900;color:var(--navy)">💻 Install on laptop</h3><p style="margin-top:10px;font-weight:700;color:var(--muted);line-height:1.7"><b>Chrome / Edge:</b> If you see the <b>install icon</b> (monitor with an arrow) on the right side of the address bar, click it → <b>Install</b>. If there is no icon, use <b>⋮ menu → Save and share → Install page as app</b> (Edge me <b>⋯ → Apps → Install this site as an app</b>).<br><br>After installing, it opens in its own app window and launches straight from your taskbar or desktop, without browser tabs.</p></div>';}
  }
