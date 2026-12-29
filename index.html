@@ -6390,7 +6390,7 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   return acc;
  }
 
- var activeDm = null;
+ var activeDm = null, dmRealtime = null;
  async function openDirectChat(root, friend){
   var box=root.querySelector('#dm-chat');
   if(!box)return;
@@ -6399,6 +6399,7 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   var made=await sb.rpc('create_direct_channel',{p_other_user:friend.id});
   if(made.error){box.innerHTML='<div class="fr-card" style="color:#b91c1c">'+esc(made.error.message)+'</div>';return;}
   var channelId=made.data;
+  if(dmRealtime){try{sb.removeChannel(dmRealtime);}catch(e){}dmRealtime=null;}
   async function refresh(){
    var res=await sb.from('messages').select('id,sender_id,content,created_at,message_resources(id,resource_type,title,url,storage_path)').eq('channel_id',channelId).order('created_at',{ascending:true});
    if(res.error){box.querySelector('#dm-messages').textContent=res.error.message;return;}
@@ -6452,9 +6453,14 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    var uploaded=await sb.storage.from('message-resources').upload(path,file,{contentType:'application/pdf',upsert:false});
    if(uploaded.error){status.textContent=uploaded.error.message;return;}
    var added=await sb.from('message_resources').insert({message_id:sent.data.id,resource_type:'pdf',title:file.name,storage_path:path});
-   status.textContent=added.error?added.error.message:'PDF shared ✓';e.target.value='';if(!added.error)await refresh();
+   if(added.error){await sb.storage.from('message-resources').remove([path]);status.textContent=added.error.message;}
+   else{status.textContent='PDF shared ✓';await refresh();}
+   e.target.value='';
   };
   await refresh();
+  dmRealtime=sb.channel('dm-'+channelId)
+   .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages',filter:'channel_id=eq.'+channelId},function(){refresh();})
+   .subscribe();
  }
  async function renderFriends(root){
   if(!cfg){setupMsg(root);return;}
