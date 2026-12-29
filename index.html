@@ -6608,7 +6608,7 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    root.querySelector('#fr-add').onsubmit=async function(e){
     e.preventDefault();
     var input=root.querySelector('#fr-email'),email=input.value.trim().toLowerCase(),msg=root.querySelector('#fr-msg'),btn=this.querySelector('button[type="submit"]');
-    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){msg.textContent='Valid friend email address enter karo.';input.focus();return;}
+    if(!/^[^\s@]+@[^\s@]+\\.[^\s@]+$/.test(email)){msg.textContent='Valid friend email address enter karo.';input.focus();return;}
     if(email===String(me.email||'').toLowerCase()){msg.textContent='Apna khud ka email add nahi kar sakte.';return;}
     if(btn.disabled)return;
     btn.disabled=true;btn.textContent='Sending…';msg.textContent='Checking account…';
