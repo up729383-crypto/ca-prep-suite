@@ -6510,9 +6510,14 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   });
  }
  async function renderResourcesPage(root){
-  if(root.dataset.loading==='1'){root.dataset.reload='1';return;}
+  if(root.dataset.loading==='1'){
+   await new Promise(function(resolve){
+    var waitForCurrentLoad=function(){if(root.dataset.loading!=='1'){resolve();return;}setTimeout(waitForCurrentLoad,50);};
+    waitForCurrentLoad();
+   });
+  }
   root.dataset.loading='1';
-  function finishResourcesLoad(){delete root.dataset.loading;if(root.dataset.reload==='1'){delete root.dataset.reload;setTimeout(function(){renderResourcesPage(root);},0);}}
+  function finishResourcesLoad(){delete root.dataset.loading;}
   try{
    if(!me){root.innerHTML='<div class="fr-card"><p style="font-weight:700;color:var(--muted)">Log in to see shared resources.</p></div>';return;}
    root.innerHTML='<div class="fr-card"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><h3 style="color:var(--navy);margin:0">📚 Shared Resources</h3><button class="fr-btn" id="sr2-refresh" type="button">Refresh</button></div>'
