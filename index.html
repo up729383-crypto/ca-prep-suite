@@ -6421,6 +6421,7 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    var list=box.querySelector('#dm-messages');if(!list)return;list.innerHTML='';
    (res.data||[]).forEach(function(m){
     var item=el('<article class="dm-message '+(m.sender_id===me.id?'is-own':'is-peer')+'"></article>');
+     item.dataset.messageId=m.id;item.dataset.messageContent=m.content||'';
     var head=el('<div class="dm-message-meta"></div>');
     head.textContent=(m.sender_id===me.id?'You':friend.name||friend.email)+' · '+new Date(m.created_at).toLocaleString();
     item.appendChild(head);
@@ -6441,6 +6442,62 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   box.querySelector('#dm-close').onclick=closeDirectChat;
   box.querySelector('[data-dm-close]').onclick=closeDirectChat;
   box.querySelector('#dm-refresh').onclick=refresh;
+  // Telegram-style long-press / right-click actions for the current user's messages.
+  var dmActionMenu=document.createElement('div');
+  dmActionMenu.id='dm-message-actions';
+  dmActionMenu.innerHTML='<button type="button" data-dm-action="edit">✎ Edit message</button><button type="button" data-dm-action="delete">⌫ Delete message</button>';
+  dmActionMenu.hidden=true;box.appendChild(dmActionMenu);
+  var dmActionTarget=null,dmPressTimer=null,dmPressStart=null;
+  function hideDmActions(){dmActionMenu.hidden=true;dmActionTarget=null;}
+  function showDmActions(item,x,y){
+   if(!item||!item.classList.contains('is-own'))return;
+   dmActionTarget=item;dmActionMenu.hidden=false;
+   var left=Math.max(10,Math.min(x,window.innerWidth-190));
+   var top=Math.max(10,Math.min(y,window.innerHeight-112));
+   dmActionMenu.style.left=left+'px';dmActionMenu.style.top=top+'px';
+  }
+  var dmMessageList=box.querySelector('#dm-messages');
+  dmMessageList.addEventListener('contextmenu',function(e){
+   var item=e.target.closest('.dm-message.is-own');if(!item)return;
+   e.preventDefault();showDmActions(item,e.clientX,e.clientY);
+  });
+  dmMessageList.addEventListener('touchstart',function(e){
+   var item=e.target.closest('.dm-message.is-own');if(!item||!e.touches||!e.touches[0])return;
+   var t=e.touches[0],x=t.clientX,y=t.clientY;dmPressStart={x:x,y:y};
+   clearTimeout(dmPressTimer);
+   dmPressTimer=setTimeout(function(){showDmActions(item,x,y);},520);
+  },{passive:true});
+  dmMessageList.addEventListener('touchmove',function(e){
+   if(!dmPressStart||!e.touches||!e.touches[0])return;
+   var t=e.touches[0];if(Math.abs(t.clientX-dmPressStart.x)>12||Math.abs(t.clientY-dmPressStart.y)>12){clearTimeout(dmPressTimer);dmPressTimer=null;}
+  },{passive:true});
+  ['touchend','touchcancel'].forEach(function(name){dmMessageList.addEventListener(name,function(){clearTimeout(dmPressTimer);dmPressTimer=null;dmPressStart=null;},{passive:true});});
+  document.addEventListener('pointerdown',function(e){if(!dmActionMenu.hidden&&!dmActionMenu.contains(e.target))hideDmActions();});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')hideDmActions();});
+  dmActionMenu.addEventListener('click',async function(e){
+   var action=e.target.closest('[data-dm-action]');if(!action||!dmActionTarget)return;
+   var item=dmActionTarget,id=item.dataset.messageId,oldText=item.dataset.messageContent||'';
+   hideDmActions();
+   if(action.dataset.dmAction==='edit'){
+    var next=window.prompt('Edit your message:',oldText);if(next===null)return;next=next.trim();
+    if(!next){window.alert('Message cannot be empty.');return;}
+    if(next===oldText)return;
+    box.querySelector('#dm-status').textContent='Updating message…';
+    try{
+     var updated=await sb.from('messages').update({content:next}).eq('id',id).eq('sender_id',me.id).select('id').single();
+     if(updated.error)throw updated.error;
+     box.querySelector('#dm-status').textContent='Message edited ✓';await refresh();
+    }catch(err){console.error('Direct message edit failed:',err);box.querySelector('#dm-status').textContent='Edit failed: '+(err&&err.message?err.message:'Please try again.');}
+   }else if(action.dataset.dmAction==='delete'){
+    if(!window.confirm('Delete this message? This cannot be undone.'))return;
+    box.querySelector('#dm-status').textContent='Deleting message…';
+    try{
+     var removed=await sb.from('messages').delete().eq('id',id).eq('sender_id',me.id).select('id').single();
+     if(removed.error)throw removed.error;
+     box.querySelector('#dm-status').textContent='Message deleted ✓';await refresh();
+    }catch(err){console.error('Direct message delete failed:',err);box.querySelector('#dm-status').textContent='Delete failed: '+(err&&err.message?err.message:'Please try again.');}
+   }
+  });
   var dmSending=false;
   box.querySelector('#dm-send').onsubmit=async function(e){
    e.preventDefault();
@@ -6930,5 +6987,15 @@ body.dm-modal-open{touch-action:pan-y}
 @media(prefers-reduced-motion:reduce){#dm-chat .dm-dialog{animation:none!important}}
 </style>
 
+
+<style id="dm-message-actions-style">
+#dm-message-actions{position:fixed;z-index:2147483647;min-width:174px;padding:6px;border:1px solid #d4e0e8;border-radius:12px;background:#fff;box-shadow:0 12px 34px rgba(12,30,45,.24);display:grid;gap:3px}
+#dm-message-actions[hidden]{display:none!important}
+#dm-message-actions button{width:100%;padding:11px 13px;border:0;border-radius:8px;background:transparent;color:#203647;text-align:left;font:600 13px/1.2 system-ui,sans-serif;cursor:pointer}
+#dm-message-actions button:hover{background:#edf4f8}
+#dm-message-actions button[data-dm-action="delete"]{color:#c0392b}
+#dm-message-actions button:focus-visible{outline:2px solid #5284a8;outline-offset:1px}
+#dm-chat .dm-message.is-own{-webkit-touch-callout:none;user-select:text}
+</style>
 </body>
 </html>
