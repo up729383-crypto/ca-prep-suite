@@ -6588,14 +6588,9 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
 #ca-timer-stats div{flex:1;min-width:100px;padding:12px;border-radius:18px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1)}
 #ca-timer-stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
 #ca-timer-stats span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;font-weight:800}
-#ca-float-timer{position:fixed;right:14px;bottom:86px;z-index:100000;display:none;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:1px solid rgba(212,175,55,.55);background:rgba(13,20,43,.88);color:#fff;font-weight:900;backdrop-filter:blur(14px);box-shadow:0 16px 40px -14px rgba(0,0,0,.85);cursor:pointer}
-#ca-float-setting{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px auto 0;padding:12px 14px;max-width:420px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:rgba(255,255,255,.045);text-align:left}
-#ca-float-setting label{font-size:13px;font-weight:800}
-#ca-float-toggle{appearance:none;width:46px;height:26px;flex:0 0 46px;border:0;border-radius:999px;background:#667085;position:relative;cursor:pointer;transition:background .18s}
-#ca-float-toggle:checked{background:#B58B2A}
-#ca-float-toggle:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;border-radius:50%;background:#fff;transition:transform .18s}
-#ca-float-toggle:checked:before{transform:translateX(20px)}
-#ca-float-toggle:focus-visible{outline:3px solid #E7C873;outline-offset:3px}
+#ca-open-pip{display:inline-flex;align-items:center;justify-content:center;gap:9px;margin:12px auto 0;padding:12px 18px;border:1px solid rgba(212,175,55,.65);border-radius:14px;background:linear-gradient(135deg,#b58b2a,#8d681b);color:#fff;font-weight:900;cursor:pointer;box-shadow:0 10px 28px -12px rgba(212,175,55,.65)}
+#ca-open-pip:disabled{opacity:.55;cursor:not-allowed}
+#ca-pip-help{font-size:12px;opacity:.75;margin:8px auto 0;max-width:440px;line-height:1.5}
 </style>
 <script id="timer2-script">
 (function(){
@@ -6630,8 +6625,33 @@ function pause(){
  s.focusBase=focusSecs(s);s.runningSince=null;s.pausedAt=Date.now();saveSess(s);
  try{localStorage.removeItem('ca-timer-running-id');localStorage.removeItem('ca-timer-running');localStorage.removeItem('ca-timer-start')}catch(e){}
 }
-function getFloatEnabled(){try{return localStorage.getItem('ca-float-timer-enabled')!=='0'}catch(e){return true}}
-function setFloatEnabled(v){try{localStorage.setItem('ca-float-timer-enabled',v?'1':'0')}catch(e){announce('Could not save floating timer preference in browser storage.')}}
+var pipWindow=null;
+function pipMarkup(){
+ if(!pipWindow||pipWindow.closed)return;
+ var d=pipWindow.document;
+ d.body.innerHTML='<main style="font:600 14px system-ui,sans-serif;color:#f7f3e8;background:#10182d;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:16px;box-sizing:border-box;text-align:center"><div style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#e7c873">CA Study Timer</div><div id="ca-pip-subject" style="font-size:15px;font-weight:800"></div><div id="ca-pip-time" style="font-size:clamp(32px,9vw,54px);font-weight:900;font-variant-numeric:tabular-nums">00:00:00</div><div id="ca-pip-state" style="font-size:12px;opacity:.75">Focus session</div><button id="ca-pip-control" style="border:0;border-radius:12px;padding:11px 22px;background:#b58b2a;color:white;font-weight:900;font-size:14px">Pause</button></main>';
+ d.getElementById('ca-pip-control').addEventListener('click',function(){var current=sess();if(current&&current.runningSince)pause();else if(current&&current.pausedAt)play(current.subjectId,current.subjectName);render();});
+}
+function updatePip(s,f){
+ if(!pipWindow||pipWindow.closed){pipWindow=null;return}
+ var d=pipWindow.document;
+ var time=d.getElementById('ca-pip-time'),subject=d.getElementById('ca-pip-subject'),state=d.getElementById('ca-pip-state'),control=d.getElementById('ca-pip-control');
+ if(!time||!subject||!state||!control)return;
+ time.textContent=fmt(f);subject.textContent=s&&s.subjectName?s.subjectName:'No active subject';
+ state.textContent=s&&s.runningSince?'● FOCUS RUNNING':(s&&s.pausedAt?'PAUSED':'READY');
+ control.textContent=s&&s.runningSince?'Pause':(s&&s.pausedAt?'Resume':'Start');
+ control.disabled=!(s&&(s.runningSince||s.pausedAt));
+}
+async function openPip(){
+ if(!('documentPictureInPicture' in window)){announce('Picture-in-Picture is not supported here. Use the latest Chrome or Edge on desktop.');return}
+ try{
+  if(pipWindow&&!pipWindow.closed){pipWindow.focus();return}
+  pipWindow=await window.documentPictureInPicture.requestWindow({width:320,height:190});
+  pipWindow.document.title='CA Study Timer';
+  pipWindow.addEventListener('pagehide',function(){pipWindow=null});
+  pipMarkup();render();
+ }catch(e){announce('Could not open Picture-in-Picture. Allow the browser window and try again.')}
+}
 function totals(id){
  var st=store(),day=st.days[today()]||{secs:{}},secs=day.secs||{};
  var sub=Number(secs[id])||0,total=Object.keys(secs).reduce(function(a,k){return a+(Number(secs[k])||0)},0);
@@ -6650,7 +6670,7 @@ function build(){
  +'<div id="ca-ring-wrap"><svg id="ca-ring" width="260" height="260" viewBox="0 0 260 260" role="img" aria-label="Focus time progress"><circle cx="130" cy="130" r="118" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10"/><circle id="ca-ring-fg" cx="130" cy="130" r="118" fill="none" stroke="#D4AF37" stroke-width="10" stroke-linecap="round" stroke-dasharray="741" stroke-dashoffset="741"/></svg>'
  +'<button id="ca-play" type="button" aria-label="Start focus timer"><div class="t" id="ca-focus">00:00:00</div><div class="i" id="ca-play-icon" aria-hidden="true">▶</div><span id="ca-play-label" style="display:block;font-size:12px;font-weight:800">Start</span></button></div>'
  +'<div id="ca-pause-note" role="status" aria-live="polite" style="min-height:20px;font-weight:800;color:#E7C873"></div>'
- +'<div id="ca-float-setting"><label for="ca-float-toggle">Show floating timer outside this page</label><input id="ca-float-toggle" type="checkbox" role="switch" aria-label="Show floating timer outside Timer page"></div>'
+ +'<button id="ca-open-pip" type="button">▣ Open timer in Picture-in-Picture</button><p id="ca-pip-help">Keep the timer visible in a small window while you work in other tabs (Chrome / Edge desktop).</p>'
   +'<div id="ca-timer-stats"><div><span>Focus</span><b id="ca-st-focus">00:00:00</b></div><div><span>Subject Today</span><b id="ca-st-subj">00:00:00</b></div><div><span>Total Today</span><b id="ca-st-total">00:00:00</b></div></div>';
  var anchor=th.closest('section')||th.parentElement||th;anchor.insertAdjacentElement('afterend',box);
  var s=sess(),sel=box.querySelector('#ca-t-subject');
@@ -6662,6 +6682,8 @@ function build(){
   else{var subject=sel.options[sel.selectedIndex];play(chosen,subject?subject.textContent:'Study')}
   render()
  });
+ box.querySelector('#ca-open-pip').addEventListener('click',openPip);
+ if(!('documentPictureInPicture' in window)){box.querySelector('#ca-open-pip').title='Requires Chrome or Edge on desktop';}
 }
 function hideOldTimer(){
  // Only suppress legacy controls inside the Timer section; never hide matching controls elsewhere.
@@ -6690,10 +6712,7 @@ function render(){
   var ring=box.querySelector('#ca-ring-fg');if(ring)ring.style.strokeDashoffset=String(741*(1-((f%3600)/3600)));
   var note=box.querySelector('#ca-pause-note');if(note)note.textContent=s&&s.pausedAt?'Paused — your focus time is saved. Select another subject to switch.':'';
  }
- var fl=document.getElementById('ca-float-timer');
- if(!fl){fl=document.createElement('button');fl.id='ca-float-timer';fl.type='button';fl.setAttribute('aria-label','Return to running timer');fl.onclick=function(){var h=[].slice.call(document.querySelectorAll('h1,h2')).find(function(x){return(x.textContent||'').trim()==='Timer'});if(h)h.scrollIntoView({behavior:'smooth',block:'start'})};document.body.appendChild(fl)}
- var enabled=getFloatEnabled(),toggle=document.getElementById('ca-float-toggle');if(toggle&&toggle.checked!==enabled)toggle.checked=enabled;
- if(enabled&&s&&s.runningSince&&!box){fl.style.display='flex';fl.textContent='▶ '+(s.subjectName||'')+' · '+fmt(f)}else fl.style.display='none';
+ updatePip(s,f);
 }
 var t;var observer=new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){build();hideOldTimer();render()},120)});
 if(document.documentElement)observer.observe(document.documentElement,{childList:true,subtree:true});
