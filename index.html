@@ -6547,9 +6547,13 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
      await uploadSharedPdfFresh(file,path,function(percent,loaded,total){msg.textContent='Uploading PDF… '+percent+'% ('+(loaded/1048576).toFixed(1)+' / '+(total/1048576).toFixed(1)+' MB)';});
      msg.textContent='PDF uploaded. Saving its library entry…';
      var pub=sb.storage.from('shared-pdfs').getPublicUrl(path);
-     var saved=await sb.from('shared_resources').insert({uploader_id:me.id,uploader_name:myName(),title:title,kind:'pdf',url:pub.data.publicUrl,storage_path:path});
+     var saved=await sb.from('shared_resources').insert({uploader_id:me.id,uploader_name:myName(),title:title,kind:'pdf',url:pub.data.publicUrl,storage_path:path}).select('id,uploader_id,uploader_name,title,kind,url,storage_path,created_at').single();
      if(saved.error){
-      msg.textContent='PDF reached Storage, but its library entry failed: '+saved.error.message+'. Keep this message and contact support; the file was not deleted.';
+      msg.textContent='PDF uploaded to Storage, but saving/reading your library entry failed: '+saved.error.message+'. The PDF is still kept in Storage; do not upload it again yet.';
+      return;
+     }
+     if(!saved.data||saved.data.uploader_id!==me.id){
+      msg.textContent='PDF uploaded, but the saved library entry could not be verified for your account. Please contact support and do not re-upload yet.';
       return;
      }
      input.value='';
