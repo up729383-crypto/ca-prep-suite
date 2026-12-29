@@ -6533,6 +6533,10 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    localStorage.setItem=function(k,v){_set(k,v);if(k==='ca-timer-running'||k==='ca-timer-start')setTimeout(heartbeat,0);};
    localStorage.removeItem=function(k){_rem(k);if(k==='ca-timer-running')setTimeout(heartbeat,0);};
    sb.auth.onAuthStateChange(function(_e,session){
+    // Invalidate in-flight chat work and release its Realtime channel on auth changes.
+    dmOpenToken++;
+    if(dmRealtime){try{sb.removeChannel(dmRealtime);}catch(e){}dmRealtime=null;}
+    activeDm=null;
     me=session?session.user:null;window.__caMe=me;
     var ov=document.getElementById('ca-auth-overlay');
     if(me){if(ov)ov.remove();heartbeat();}
