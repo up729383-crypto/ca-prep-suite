@@ -6545,7 +6545,10 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
     if(me){if(ov)ov.remove();heartbeat();}
     else showAuth();
     var root=document.getElementById('friends-root');
-    if(root){delete root.dataset.frRendered;delete root.dataset.frBuilt;tick();}
+    if(root){delete root.dataset.frRendered;delete root.dataset.frBuilt;}
+    var resourcesRoot=document.getElementById('resources-root');
+    if(resourcesRoot)delete resourcesRoot.dataset.done;
+    tick();
     if(channel){sb.removeChannel(channel);channel=null;}
     if(me){
      channel=sb.channel('ca-live-'+Date.now())
