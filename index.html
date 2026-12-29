@@ -6693,7 +6693,7 @@ function build(){
  st.subjects=subjects;try{localStorage.setItem('ca-study-timer-v2',JSON.stringify(st))}catch(e){}
  var box=document.createElement('div');box.id='ca-big-timer';
  var opts=subjects.map(function(x){return '<option value="'+x.id+'">'+x.name+'</option>'}).join('');
- box.innerHTML='<select id="ca-t-subject">'+(opts||'<option value="">Select subject</option>')+'</select>'
+ box.innerHTML='<select id="ca-t-subject" style="display:none">'+(opts||'<option value="">Select subject</option>')+'</select><div style="position:relative;display:inline-block;z-index:5"><button id="ca-subj-btn" type="button" style="background:rgba(7,13,31,.9);color:#EDF1FA;border:1px solid rgba(212,175,55,.55);border-radius:999px;padding:11px 20px;font-weight:800;cursor:pointer;font-size:15px">Select subject ▾</button><div id="ca-subj-menu" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 8px);min-width:270px;max-width:88vw;background:#0D142B;border:1px solid rgba(212,175,55,.45);border-radius:18px;padding:8px;box-shadow:0 24px 48px rgba(0,0,0,.55);z-index:99999;text-align:left"></div></div>'
  +'<div id="ca-ring-wrap"><svg id="ca-ring" width="260" height="260"><circle cx="130" cy="130" r="118" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10"/><circle id="ca-ring-fg" cx="130" cy="130" r="118" fill="none" stroke="#D4AF37" stroke-width="10" stroke-linecap="round" stroke-dasharray="741" stroke-dashoffset="741"/></svg>'
  +'<button id="ca-play" type="button"><div class="t" id="ca-focus">00:00:00</div><div class="i" id="ca-play-icon">▶</div></button></div>'
  +'<button id="ca-pip-btn" type="button" style="margin:10px auto 4px;display:block;padding:10px 22px;border-radius:999px;border:1px solid #D4AF37;background:#111827;color:#E7C873;font-weight:800;cursor:pointer">Floating Timer</button>'
@@ -6709,6 +6709,14 @@ function build(){
   render();
  };
  box.querySelector('#ca-t-subject').onchange=render;
+ var subjBtn=box.querySelector('#ca-subj-btn'),subjMenu=box.querySelector('#ca-subj-menu'),subjSel=box.querySelector('#ca-t-subject');
+ function subjLabel(){var o=subjSel.options[subjSel.selectedIndex];subjBtn.textContent=(o?o.textContent:'Select subject')+' ▾';}
+ subjMenu.innerHTML=subjects.map(function(x){return '<button type="button" data-id="'+x.id+'" style="display:block;width:100%;text-align:left;padding:11px 14px;border:0;background:transparent;color:#EDF1FA;font-weight:700;font-size:14px;border-radius:12px;cursor:pointer">'+x.name+'</button>'}).join('');
+ subjBtn.onclick=function(e){e.stopPropagation();subjMenu.style.display=subjMenu.style.display==='block'?'none':'block';};
+ subjMenu.querySelectorAll('button').forEach(function(b){b.onclick=function(e){e.stopPropagation();subjSel.value=b.dataset.id;subjLabel();subjMenu.style.display='none';render();};});
+ document.addEventListener('click',function(){subjMenu.style.display='none';});
+ subjLabel();
+
  box.querySelector('#ca-pip-btn').onclick=openPip;
 }
 
@@ -6795,8 +6803,8 @@ aside[aria-label="Sidebar"] button[aria-label="Interface options"],aside[aria-la
 #ca-profile-menu .ca-sub button{font-weight:700;font-size:13px;padding:8px 12px}
 #ca-scroll-hint,#ca-scroll-hint-l{display:none}
 @media (max-width:767px){
- #ca-scroll-hint{position:fixed;right:0;bottom:0;z-index:65;width:58px;height:calc(74px + env(safe-area-inset-bottom));border:0;cursor:pointer;color:#fff;font-weight:900;background:linear-gradient(to right,transparent,rgba(10,15,35,.88) 55%);align-items:center;justify-content:flex-end;padding-right:8px;flex-direction:column;gap:0}
- #ca-scroll-hint-l{position:fixed;left:0;bottom:0;z-index:65;width:58px;height:calc(74px + env(safe-area-inset-bottom));border:0;cursor:pointer;color:#fff;font-weight:900;background:linear-gradient(to left,transparent,rgba(10,15,35,.88) 55%);align-items:center;justify-content:flex-end;padding-left:8px;flex-direction:column;gap:0}
+ #ca-scroll-hint{position:fixed;right:0;bottom:0;z-index:65;width:58px;height:calc(74px + env(safe-area-inset-bottom));border:0;cursor:pointer;color:#fff;font-weight:900;background:linear-gradient(to right,transparent,rgba(10,15,35,.88) 55%);align-items:center;justify-content:flex-end;padding-right:8px;flex-direction:column}
+ #ca-scroll-hint-l{position:fixed;left:0;bottom:0;z-index:65;width:58px;height:calc(74px + env(safe-area-inset-bottom));border:0;cursor:pointer;color:#fff;font-weight:900;background:linear-gradient(to left,transparent,rgba(10,15,35,.88) 55%);align-items:center;justify-content:flex-end;padding-left:8px;flex-direction:column}
  #ca-scroll-hint .arr,#ca-scroll-hint-l .arr{font-size:26px;line-height:1;animation:caHintPulse 1.2s ease-in-out infinite}
  #ca-scroll-hint .lbl,#ca-scroll-hint-l .lbl{font-size:9px;letter-spacing:.08em;text-transform:uppercase;opacity:.9;padding-bottom:calc(6px + env(safe-area-inset-bottom))}
  @keyframes caHintPulse{0%,100%{transform:translateX(0);opacity:.7}50%{transform:translateX(4px);opacity:1}}
