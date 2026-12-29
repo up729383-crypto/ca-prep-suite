@@ -211,6 +211,10 @@ insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_typ
 values ('message-resources', 'message-resources', false, 20971520, array['application/pdf'])
 on conflict (id) do nothing;
 
+update storage.buckets
+set public = false, file_size_limit = 20971520, allowed_mime_types = array['application/pdf']
+where id = 'message-resources';
+
 drop policy if exists "dm_storage_select_member" on storage.objects;
 create policy "dm_storage_select_member" on storage.objects
 for select to authenticated
