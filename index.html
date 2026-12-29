@@ -6531,18 +6531,21 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   };
   box.querySelector('#dm-link-send').onclick=async function(){
    var title=box.querySelector('#dm-link-title').value.trim(),raw=box.querySelector('#dm-link-url').value.trim(),status=box.querySelector('#dm-status'),btn=box.querySelector('#dm-link-send');
-   var url;try{url=new URL(raw);if(!['http:','https:'].includes(url.protocol))throw new Error();}catch(e){status.textContent='Valid http/https link enter karo.';return;}
+   var url;try{url=new URL(raw);if(!['http:','https:'].includes(url.protocol)||url.username||url.password||!url.hostname)throw new Error();}catch(e){status.textContent='Valid http/https link enter karo (credentials ke bina).';return;}
    if(!title){status.textContent='Link title daalo.';return;}
+   if(title.length>255){status.textContent='Link title 255 characters se chhota rakho.';return;}
    if(btn.disabled)return;btn.disabled=true;status.textContent='Sharing link…';
-   var messageId=null;
+   var messageId=null,resourceSaved=false;
    try{
     var sent=await sb.from('messages').insert({channel_id:channelId,sender_id:me.id,content:'Shared link: '+title}).select('id').single();
     if(sent.error)throw sent.error;messageId=sent.data.id;
     var added=await sb.from('message_resources').insert({message_id:messageId,resource_type:'link',title:title,url:url.href});
     if(added.error)throw added.error;
-    status.textContent='Link shared ✓';box.querySelector('#dm-link-title').value='';box.querySelector('#dm-link-url').value='';await refresh();
+    resourceSaved=true;
+    status.textContent='Link shared ✓';box.querySelector('#dm-link-title').value='';box.querySelector('#dm-link-url').value='';
+    try{await refresh();}catch(refreshError){status.textContent='Link shared ✓ Chat refresh nahi hua. Refresh button dabao.';}
    }catch(err){
-    if(messageId)try{await sb.from('messages').delete().eq('id',messageId).eq('sender_id',me.id);}catch(cleanupError){}
+    if(messageId&&!resourceSaved)try{await sb.from('messages').delete().eq('id',messageId).eq('sender_id',me.id);}catch(cleanupError){}
     status.textContent=err&&err.message?err.message:'Link share failed. Please retry.';
    }finally{btn.disabled=false;}
   };
