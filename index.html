@@ -6606,16 +6606,31 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
     }catch(err){msg.textContent='Logout failed: '+(err.message||'Please try again.');btn.disabled=false;}
    };
    root.querySelector('#fr-add').onsubmit=async function(e){
-    e.preventDefault();var email=root.querySelector('#fr-email').value.trim().toLowerCase(),msg=root.querySelector('#fr-msg');
-    if(!email||email===me.email.toLowerCase()){msg.textContent='Enter your friend\'s email (not your own).';return;}
+    e.preventDefault();
+    var input=root.querySelector('#fr-email'),email=input.value.trim().toLowerCase(),msg=root.querySelector('#fr-msg'),btn=this.querySelector('button[type="submit"]');
+    if(!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)){msg.textContent='Valid friend email address enter karo.';input.focus();return;}
+    if(email===String(me.email||'').toLowerCase()){msg.textContent='Apna khud ka email add nahi kar sakte.';return;}
+    if(btn.disabled)return;
+    btn.disabled=true;btn.textContent='Sending…';msg.textContent='Checking account…';
     try{
      var found=await sb.from('profiles').select('id').eq('email',email).maybeSingle();
      if(found.error)throw found.error;
      if(!found.data){msg.textContent='No account found with that email. Ask your friend to sign up first.';return;}
-     var r=await sb.from('friend_requests').upsert({from_id:me.id,to_id:found.data.id,from_name:myName(),from_email:me.email,status:'pending'},{onConflict:'from_id,to_id'});
-     if(r.error)throw r.error;
-     msg.textContent='Friend request sent ✓';root.querySelector('#fr-email').value='';
-    }catch(err){msg.textContent='Request failed: '+(err.message||'Please try again.');}
+     if(found.data.id===me.id){msg.textContent='Apna khud ka email add nahi kar sakte.';return;}
+     var existing=await sb.from('friend_requests').select('id,status,from_id,to_id')
+      .or('and(from_id.eq.'+me.id+',to_id.eq.'+found.data.id+'),and(from_id.eq.'+found.data.id+',to_id.eq.'+me.id+')');
+     if(existing.error)throw existing.error;
+     var relation=(existing.data||[]).find(function(x){return x.status==='accepted'||x.status==='pending';});
+     if(relation){
+      msg.textContent=relation.status==='accepted'?'Ye user pehle se aapka friend hai.':(relation.from_id===me.id?'Friend request pehle hi pending hai.':'Is user ne aapko request bheji hai — neeche Friend Requests mein check karo.');
+      return;
+     }
+     var sent=await sb.from('friend_requests').upsert({from_id:me.id,to_id:found.data.id,from_name:myName(),from_email:me.email,status:'pending'},{onConflict:'from_id,to_id'});
+     if(sent.error)throw sent.error;
+     msg.textContent='Friend request sent ✓';input.value='';
+     await renderFriends(root);
+    }catch(err){msg.textContent='Request failed: '+(err&&err.message?err.message:'Please try again.');}
+    finally{btn.disabled=false;btn.textContent='Send Friend Request';}
    };
   }
   var reqs=await sb.from('friend_requests').select('*').eq('to_id',me.id).eq('status','pending');
