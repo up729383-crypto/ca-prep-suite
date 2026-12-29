@@ -6905,7 +6905,7 @@ body.dm-modal-open{overflow:hidden!important;overscroll-behavior:none}
 html:has(body.dm-modal-open),body.dm-modal-open{
   overflow:hidden!important;overscroll-behavior:none!important;
 }
-body.dm-modal-open{position:fixed!important;width:100%!important;inset:0!important;touch-action:none!important}
+body.dm-modal-open{touch-action:pan-y!important}
 #dm-chat{
   box-sizing:border-box!important;display:none!important;
 }
@@ -6988,43 +6988,7 @@ body.dm-modal-open{position:fixed!important;width:100%!important;inset:0!importa
   #dm-chat #dm-messages{padding:8px!important}
 }
 </style>
-<script id="dm-lock-background-scroll">
-(function(){
-  var savedY=0;
-  var bodyHadClass=false;
-  var observer=null;
-  function lock(){
-    var box=document.getElementById('dm-chat');
-    if(!box||!box.classList.contains('is-open'))return;
-    if(!document.body.classList.contains('dm-modal-open')){
-      savedY=window.scrollY||window.pageYOffset||0;
-      bodyHadClass=document.body.classList.contains('dm-modal-open');
-      document.body.classList.add('dm-modal-open');
-      document.body.style.setProperty('--dm-saved-scroll-y',String(savedY));
-      document.body.style.top=(-savedY)+'px';
-    }
-  }
-  function unlock(){
-    if(bodyHadClass)return;
-    document.body.style.removeProperty('top');
-    document.body.style.removeProperty('--dm-saved-scroll-y');
-    window.scrollTo(0,savedY);
-  }
-  function watch(){
-    var box=document.getElementById('dm-chat');
-    if(box&&box.classList.contains('is-open'))lock();
-    else if(document.body.classList.contains('dm-modal-open'))unlock();
-  }
-  if(document.body){
-    observer=new MutationObserver(watch);
-    observer.observe(document.body,{attributes:true,attributeFilter:['class'],childList:true,subtree:true});
-    var chatObserver=new MutationObserver(watch);
-    chatObserver.observe(document.body,{childList:true,subtree:true});
-    watch();
-  }
-  window.addEventListener('resize',watch,{passive:true});
-})();
-</script>
+
 
 </body>
 </html>
