@@ -6651,14 +6651,14 @@ function hideOldTimer(){
  });
 }
 
-var pipWin=null,pipTimer=null,pipWasClosed=false;
+var pipWin=null,pipTimer=null,pipWasClosed=false,pipUnsupported=false;
 function stopPipRefresh(){if(pipTimer){clearInterval(pipTimer);pipTimer=null;}}
 async function openPip(){
- if(!('documentPictureInPicture' in window)){pipWasClosed=true;render();alert('Picture-in-Picture is not supported in this browser. The in-page floating timer will remain available.');return;}
+ if(!('documentPictureInPicture' in window)){pipUnsupported=true;pipWasClosed=true;render();alert('Floating Timer is supported in Chrome / Edge desktop. Your study timer will continue in this page.');return;}
  if(pipWin&&!pipWin.closed){try{pipWin.focus();return;}catch(e){pipWin=null;}}
  try{pipWin=await documentPictureInPicture.requestWindow({width:320,height:210,disallowReturnToOpener:true});}
  catch(e){pipWin=null;pipWasClosed=true;render();alert('Floating window could not be opened. Your timer is still running; use the in-page floating timer to reopen it.');return;}
- pipWasClosed=false;
+ pipWasClosed=false;pipUnsupported=false;
  var thisWindow=pipWin,d=thisWindow.document;
  d.title='Floating Timer';
  d.body.style.cssText='margin:0;font-family:Arial,sans-serif;background:#0f172a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;gap:8px';
@@ -6732,6 +6732,7 @@ function render(){
  var s=sess();var f=focusSecs();
  var box=document.getElementById('ca-big-timer');
  if(box){
+  var pipBtn=box.querySelector('#ca-pip-btn');if(pipBtn){pipBtn.textContent=pipUnsupported?'Floating PiP unavailable in this browser':(pipWasClosed?'Reopen Floating Timer':'Floating Timer');pipBtn.disabled=pipUnsupported;pipBtn.style.opacity=pipUnsupported?'.55':'1';}
   var sel=box.querySelector('#ca-t-subject');
   var t=totals(sel?sel.value:'');
   box.querySelector('#ca-focus').textContent=fmt(f);
@@ -6746,10 +6747,10 @@ function render(){
  }
  var fl=document.getElementById('ca-float-timer');
  if(!fl){fl=document.createElement('button');fl.id='ca-float-timer';fl.type='button';
-  fl.onclick=function(){if(pipWasClosed||!pipWin||pipWin.closed){openPip();return;}var b=[].slice.call(document.querySelectorAll('button')).find(function(x){return (x.textContent||'').trim()==='Timer'});if(b)b.click();};
+  fl.onclick=function(){var b=[].slice.call(document.querySelectorAll('button')).find(function(x){return (x.textContent||'').trim()==='Timer'});if(pipUnsupported){if(b)b.click();return;}if(pipWasClosed||!pipWin||pipWin.closed){openPip();return;}if(b)b.click();};
   document.body.appendChild(fl);}
  var onTimer=!!box;
- if(s&&(!onTimer||pipWasClosed)){fl.style.display='flex';fl.textContent=(s.runningSince?'▶ ':'❚❚ ')+(s.subjectName||'')+' · '+fmt(f)+' · Reopen';}
+ if(s&&(!onTimer||(pipWasClosed&&!pipUnsupported))){fl.style.display='flex';fl.textContent=pipUnsupported?'Open Timer · PiP unavailable':(s.runningSince?'▶ ':'❚❚ ')+(s.subjectName||'')+' · '+fmt(f)+' · Reopen';}
  else fl.style.display='none';
 }
 var t;new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){build();hideOldTimer();render()},90)}).observe(document.documentElement,{childList:true,subtree:true});
