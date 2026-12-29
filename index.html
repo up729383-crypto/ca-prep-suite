@@ -6590,33 +6590,51 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
     +'<div id="fr-msg" style="font-size:13px;font-weight:700;color:var(--muted);min-height:18px;margin-top:8px"></div>'
     +'<h3 style="color:var(--navy);margin:14px 0 0">Friend Requests</h3><div id="fr-reqs"></div>'
     +'<h3 style="color:var(--navy);margin:20px 0 0">My Friends</h3><div id="fr-list"></div><div id="dm-chat"></div></div>';
-   root.querySelector('#fr-logout').onclick=async function(){try{await sb.from('profiles').update({is_timer_running:false,timer_start_time:null,accumulated_seconds:todayTotal(),active_subject:null,status:'offline'}).eq('id',me.id);}catch(e){}sb.auth.signOut();};
+   root.querySelector('#fr-logout').onclick=async function(){
+    var msg=root.querySelector('#fr-msg'),btn=this;btn.disabled=true;msg.textContent='Logging out…';
+    try{
+     var updated=await sb.from('profiles').update({is_timer_running:false,timer_start_time:null,accumulated_seconds:todayTotal(),active_subject:null,status:'offline'}).eq('id',me.id);
+     if(updated.error)console.warn('Could not update offline status:',updated.error);
+     var signedOut=await sb.auth.signOut();if(signedOut.error)throw signedOut.error;
+    }catch(err){msg.textContent='Logout failed: '+(err.message||'Please try again.');btn.disabled=false;}
+   };
    root.querySelector('#fr-add').onsubmit=async function(e){
     e.preventDefault();var email=root.querySelector('#fr-email').value.trim().toLowerCase(),msg=root.querySelector('#fr-msg');
     if(!email||email===me.email.toLowerCase()){msg.textContent='Enter your friend\'s email (not your own).';return;}
-    var found=await sb.from('profiles').select('id').eq('email',email).maybeSingle();
-    if(!found.data){msg.textContent='No account found with that email. Ask your friend to sign up first.';return;}
-    var r=await sb.from('friend_requests').upsert({from_id:me.id,to_id:found.data.id,from_name:myName(),from_email:me.email,status:'pending'},{onConflict:'from_id,to_id'});
-    msg.textContent=r.error?r.error.message:'Friend request sent ✓';if(!r.error)root.querySelector('#fr-email').value='';
+    try{
+     var found=await sb.from('profiles').select('id').eq('email',email).maybeSingle();
+     if(found.error)throw found.error;
+     if(!found.data){msg.textContent='No account found with that email. Ask your friend to sign up first.';return;}
+     var r=await sb.from('friend_requests').upsert({from_id:me.id,to_id:found.data.id,from_name:myName(),from_email:me.email,status:'pending'},{onConflict:'from_id,to_id'});
+     if(r.error)throw r.error;
+     msg.textContent='Friend request sent ✓';root.querySelector('#fr-email').value='';
+    }catch(err){msg.textContent='Request failed: '+(err.message||'Please try again.');}
    };
   }
   var reqs=await sb.from('friend_requests').select('*').eq('to_id',me.id).eq('status','pending');
   var rbox=root.querySelector('#fr-reqs');
+  if(reqs.error){var msg=root.querySelector('#fr-msg');if(msg)msg.textContent='Could not load friend requests: '+reqs.error.message;if(rbox)rbox.textContent='Friend requests unavailable.';return;}
   if(rbox){rbox.innerHTML=(!reqs.data||!reqs.data.length)?'<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">No pending requests.</p>':'';
    (reqs.data||[]).forEach(function(r){
     var row=el('<div class="fr-row"><span style="flex:1;min-width:0"><b style="color:var(--navy)">'+esc(r.from_name)+'</b><br><span style="font-size:12px;font-weight:600;color:var(--muted)">'+esc(r.from_email)+'</span></span><button class="fr-btn gold">Accept</button><button class="fr-btn">Decline</button></div>');
-    row.children[1].onclick=async function(){await sb.from('friend_requests').update({status:'accepted'}).eq('id',r.id);renderFriends(root);};
-    row.children[2].onclick=async function(){await sb.from('friend_requests').update({status:'declined'}).eq('id',r.id);renderFriends(root);};
+    row.children[1].onclick=async function(){
+     var btn=this;btn.disabled=true;try{var result=await sb.from('friend_requests').update({status:'accepted'}).eq('id',r.id);if(result.error)throw result.error;await renderFriends(root);}catch(err){btn.disabled=false;root.querySelector('#fr-msg').textContent='Accept failed: '+(err.message||'Please retry.');}
+    };
+    row.children[2].onclick=async function(){
+     var btn=this;btn.disabled=true;try{var result=await sb.from('friend_requests').update({status:'declined'}).eq('id',r.id);if(result.error)throw result.error;await renderFriends(root);}catch(err){btn.disabled=false;root.querySelector('#fr-msg').textContent='Decline failed: '+(err.message||'Please retry.');}
+    };
     rbox.appendChild(row);
    });
   }
   var acc=await sb.from('friend_requests').select('*').eq('status','accepted').or('from_id.eq.'+me.id+',to_id.eq.'+me.id);
+  if(acc.error){var msg=root.querySelector('#fr-msg');if(msg)msg.textContent='Could not load friends: '+acc.error.message;return;}
   var ids=(acc.data||[]).map(function(r){return r.from_id===me.id?r.to_id:r.from_id;});
   var lbox=root.querySelector('#fr-list');
   if(lbox){
    if(!ids.length){lbox.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">No friends yet — send a request above.</p>';}
    else{
     var profs=await sb.from('profiles').select('*').in('id',ids);lbox.innerHTML='';
+    if(profs.error){lbox.textContent='Friends unavailable: '+profs.error.message;return;}
     (profs.data||[]).forEach(function(u){
      var st=statusOf(u),row=el('<div class="fr-row"><span class="fr-dot '+st.cls+'"></span><span style="flex:1;min-width:0"><b style="color:var(--navy)">'+esc(u.name||u.email)+'</b><br><span style="font-size:12px;font-weight:700;color:var(--muted)">'+esc(st.label)+'</span></span><span class="fr-live-time" data-acc="'+(u.accumulated_seconds||0)+'" data-start="'+(u.is_timer_running&&u.timer_start_time?u.timer_start_time:'')+'" style="font-size:13px;font-weight:800;color:var(--navy);font-variant-numeric:tabular-nums">Today '+fmt(liveSeconds(u))+'</span><button type="button" class="fr-btn gold">Chat</button></div>');
      row.querySelector('button').onclick=function(){openDirectChat(root,u);};
