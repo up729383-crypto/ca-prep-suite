@@ -301,6 +301,7 @@ grant insert, delete on public.message_resources to authenticated;
 
 do $ begin
   alter publication supabase_realtime add table public.messages;
+  alter publication supabase_realtime add table public.message_resources;
 exception when duplicate_object then null;
 end $;
 
