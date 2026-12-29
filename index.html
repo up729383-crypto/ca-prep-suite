@@ -6441,12 +6441,26 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   box.querySelector('#dm-close').onclick=closeDirectChat;
   box.querySelector('[data-dm-close]').onclick=closeDirectChat;
   box.querySelector('#dm-refresh').onclick=refresh;
+  var dmSending=false;
   box.querySelector('#dm-send').onsubmit=async function(e){
-   e.preventDefault();var text=box.querySelector('#dm-text').value.trim(),status=box.querySelector('#dm-status');
-   if(!text)return;status.textContent='Sending…';
-   var sent=await sb.from('messages').insert({channel_id:channelId,sender_id:me.id,content:text}).select('id').single();
-   if(sent.error){status.textContent=sent.error.message;return;}
-   box.querySelector('#dm-text').value='';status.textContent='Sent ✓';await refresh();
+   e.preventDefault();
+   if(dmSending)return;
+   var input=box.querySelector('#dm-text'),status=box.querySelector('#dm-status'),sendBtn=box.querySelector('#dm-send button[type="submit"]');
+   var messageText=input.value.trim();
+   if(!messageText){status.textContent='Pehle message type karo.';input.focus();return;}
+   dmSending=true;if(sendBtn){sendBtn.disabled=true;sendBtn.textContent='Sending…';}
+   status.textContent='Sending…';
+   try{
+    var sent=await sb.from('messages').insert({channel_id:channelId,sender_id:me.id,content:messageText}).select('id').single();
+    if(sent.error)throw sent.error;
+    input.value='';status.textContent='Message sent ✓';
+    await refresh();
+   }catch(err){
+    console.error('Direct message send failed:',err);
+    status.textContent='Send failed: '+(err&&err.message?err.message:'Network or server error. Please try again.');
+   }finally{
+    dmSending=false;if(sendBtn){sendBtn.disabled=false;sendBtn.textContent='Send message';}
+   }
   };
   box.querySelector('#dm-link-send').onclick=async function(){
    var title=box.querySelector('#dm-link-title').value.trim(),raw=box.querySelector('#dm-link-url').value.trim(),status=box.querySelector('#dm-status');
