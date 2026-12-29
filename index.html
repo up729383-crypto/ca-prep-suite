@@ -6790,6 +6790,9 @@ function pause(){
  try{localStorage.removeItem('ca-timer-running-id');localStorage.removeItem('ca-timer-running');localStorage.removeItem('ca-timer-start')}catch(e){}
  setTimeout(checkPauseRule,5100);
 }
+window.__caGetFocusTimer=function(){var x=sess();return x?{id:x.subjectId,name:x.subjectName,seconds:focusSecs(),running:!!x.runningSince}:null};
+window.__caPauseFocusTimer=pause;
+window.__caResumeFocusTimer=function(){var x=sess();if(x&&x.pausedAt)play(x.subjectId,x.subjectName);};
 function totals(subjectId){
  var st=store();var day=(st.days||{})[today()]||{secs:{}};
  var subj=day.secs[subjectId]||0;var total=Object.values(day.secs).reduce(function(a,x){return a+(x||0)},0);
@@ -7084,12 +7087,12 @@ body.dm-modal-open{touch-action:pan-y}
 
   window.addEventListener("message", function (event) {
     if (event.source !== window || !event.data) return;
-    if (event.data.type === "CA_STUDY_PIP_PAUSE" && typeof window.__caPauseTimer === "function") {
-      window.__caPauseTimer();
+    if (event.data.type === "CA_STUDY_PIP_PAUSE" && typeof window.__caPauseFocusTimer === "function") {
+      window.__caPauseFocusTimer();
       running = false;
     }
-    if (event.data.type === "CA_STUDY_PIP_RESUME" && typeof window.__caResumeTimer === "function" && activeId) {
-      window.__caResumeTimer(activeId);
+    if (event.data.type === "CA_STUDY_PIP_RESUME" && typeof window.__caResumeFocusTimer === "function" && activeId) {
+      window.__caResumeFocusTimer();
       running = true;
       lastTick = Date.now();
     }
@@ -7100,15 +7103,12 @@ body.dm-modal-open{touch-action:pan-y}
     return [Math.floor(value / 3600), Math.floor((value % 3600) / 60), value % 60]
       .map(function (n) { return String(n).padStart(2, "0"); }).join(":");
   }
-  function readTimer() {
+  function readFocusTimer() {
     try {
-      var id = localStorage.getItem("ca-timer-running-id");
-      var data = JSON.parse(localStorage.getItem("ca-study-timer-v2") || "{}");
-      var d = new Date();
-      var key = d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-      var value = id && data.days && data.days[key] && data.days[key].secs ? Number(data.days[key].secs[id] || 0) : 0;
-      return { id:id, seconds:value };
-    } catch (e) { return { id:null, seconds:0 }; }
+      var s = JSON.parse(localStorage.getItem("ca-focus-session") || "null");
+      if (!s) return {id:null,seconds:0,running:false};
+      return {id:s.subjectId,seconds:(Number(s.focusBase)||0)+(s.runningSince?Math.max(0,(Date.now()-s.runningSince)/1000):0),running:!!s.runningSince};
+    } catch (e) { return {id:null,seconds:0,running:false}; }
   }
   function render() {
     if (!pipWindow || pipWindow.closed) return;
@@ -7122,14 +7122,14 @@ body.dm-modal-open{touch-action:pan-y}
       alert("Picture-in-Picture ke liye latest Google Chrome desktop use karein.");
       return;
     }
-    var snapshot = readTimer();
+    var snapshot = readFocusTimer();
     activeId = snapshot.id;
     elapsed = snapshot.seconds;
-    running = !!activeId;
+    running = snapshot.running;
     lastTick = Date.now();
     window.documentPictureInPicture.requestWindow({width:260,height:135}).then(function (pip) {
       pipWindow = pip;
-      pip.document.title = "Study Timer";
+      pip.document.title = "Focus Timer";
       pip.document.body.style.cssText = "margin:0;display:flex;align-items:center;justify-content:center;background:#101827;color:white;font-family:system-ui,sans-serif;";
       pip.document.body.innerHTML =
         '<main style="width:100%;text-align:center;padding:12px;box-sizing:border-box">' +
@@ -7149,13 +7149,14 @@ body.dm-modal-open{touch-action:pan-y}
       });
       if (pipTimer) clearInterval(pipTimer);
       pipTimer = setInterval(function () {
-        if (running) {
-          var now = Date.now();
-          elapsed += Math.max(0,(now-lastTick)/1000);
-          lastTick = now;
-        } else {
-          var snap = readTimer();
-          if (snap.id) { activeId = snap.id; elapsed = snap.seconds; }
+        var snap = readFocusTimer();
+        if (snap.id) {
+          activeId = snap.id;
+          elapsed = snap.seconds;
+          running = snap.running;
+        } else if (!running) {
+          activeId = null;
+          elapsed = 0;
         }
         render();
       },250);
