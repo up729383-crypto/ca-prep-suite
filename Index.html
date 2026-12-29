@@ -6659,7 +6659,7 @@ function totals(id){
  return{subj:sub,total:total}
 }
 function build(){
- var th=[].slice.call(document.querySelectorAll('h1,h2')).find(function(h){return(h.textContent||'').trim()==='Timer'});
+ var th=[].slice.call(document.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"]')).find(function(h){return(h.textContent||'').trim()==='Timer'});
  var old=document.getElementById('ca-big-timer');if(!th){if(old)old.remove();return}if(old)return;
  var st=store(),subjects=st.subjects;
  if(!subjects.length){subjects=[['audit','Auditing & Ethics'],['law','Corporate & Other Laws'],['costing','Cost & Management Accounting'],['fm','Financial Management'],['sm','Strategic Management'],['accounts','Advanced Accounting'],['dt','Direct Tax'],['idt','Indirect Tax']].map(function(x){return{id:x[0],name:x[1]}});st.subjects=subjects;try{localStorage.setItem('ca-study-timer-v2',JSON.stringify(st))}catch(e){}}
@@ -6687,7 +6687,7 @@ function build(){
 }
 function hideOldTimer(){
  // Only suppress legacy controls inside the Timer section; never hide matching controls elsewhere.
- var th=[].slice.call(document.querySelectorAll('h1,h2')).find(function(h){return(h.textContent||'').trim()==='Timer'});
+ var th=[].slice.call(document.querySelectorAll('h1,h2,h3,h4,h5,h6,[role="heading"]')).find(function(h){return(h.textContent||'').trim()==='Timer'});
  if(!th)return;var scope=th.closest('section');if(!scope)return;
  [].slice.call(scope.querySelectorAll('button')).forEach(function(b){
   if(b.closest('#ca-big-timer'))return;
