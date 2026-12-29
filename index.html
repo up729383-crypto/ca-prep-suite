@@ -6499,17 +6499,28 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   };
   root.querySelector('#sr2-pdf').onchange=async function(e){
    var f=e.target.files[0],msg=root.querySelector('#sr2-msg');if(!f)return;
-   if(f.type!=='application/pdf'){msg.textContent='Only PDF files are allowed.';return;}
-   if(f.size>20*1024*1024){msg.textContent='Please keep the PDF under 20 MB.';return;}
-   var title=root.querySelector('#sr2-pdf-title').value.trim()||f.name.replace(/\.pdf$/i,'');
-   msg.textContent='Uploading...';
-   var path=me.id+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');
-   var up=await sb.storage.from('shared-pdfs').upload(path,f,{contentType:'application/pdf'});
-   if(up.error){msg.textContent=up.error.message;return;}
-   var pub=sb.storage.from('shared-pdfs').getPublicUrl(path);
-   var r=await sb.from('shared_resources').insert({uploader_id:me.id,uploader_name:myName(),title:title,kind:'pdf',url:pub.data.publicUrl,storage_path:path});
-   msg.textContent=r.error?r.error.message:'PDF shared ✓';
-   if(!r.error)renderResourcesPage(root);
+   try{
+    if(f.type!=='application/pdf'){msg.textContent='Only PDF files are allowed.';return;}
+    if(f.size>20*1024*1024){msg.textContent='Please keep the PDF under 20 MB.';return;}
+    var title=root.querySelector('#sr2-pdf-title').value.trim()||f.name.replace(/\\.pdf$/i,'');
+    msg.textContent='Uploading PDF to storage…';
+    var path=me.id+'/'+Date.now()+'-'+f.name.replace(/[^a-zA-Z0-9._-]/g,'_');
+    var up=await sb.storage.from('shared-pdfs').upload(path,f,{contentType:'application/pdf'});
+    if(up.error){msg.textContent='Storage upload failed: '+up.error.message;return;}
+    msg.textContent='PDF uploaded. Saving resource record…';
+    var pub=sb.storage.from('shared-pdfs').getPublicUrl(path);
+    var r=await sb.from('shared_resources').insert({uploader_id:me.id,uploader_name:myName(),title:title,kind:'pdf',url:pub.data.publicUrl,storage_path:path});
+    if(r.error){msg.textContent='PDF file uploaded, but database save failed: '+r.error.message;return;}
+    root.querySelector('#sr2-pdf-title').value='';
+    e.target.value='';
+    msg.textContent='PDF saved. Refreshing list…';
+    await renderResourcesPage(root);
+    var finalMsg=root.querySelector('#sr2-msg');
+    if(finalMsg)finalMsg.textContent='PDF shared ✓';
+   }catch(err){
+    var liveMsg=root.querySelector('#sr2-msg');
+    if(liveMsg)liveMsg.textContent='Upload error: '+(err&&err.message?err.message:String(err));
+   }
   };
   var box=root.querySelector('#sr2-list');
   box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Loading shared resources…</p>';
