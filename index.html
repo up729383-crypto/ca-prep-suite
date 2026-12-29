@@ -6527,6 +6527,7 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
      channel=sb.channel('ca-live-'+Date.now())
       .on('postgres_changes',{event:'*',schema:'public',table:'profiles'},function(){var r=document.getElementById('friends-root');if(r)renderFriends(r);})
       .on('postgres_changes',{event:'*',schema:'public',table:'friend_requests'},function(){var r=document.getElementById('friends-root');if(r)renderFriends(r);})
+      .on('postgres_changes',{event:'*',schema:'public',table:'shared_resources'},function(){var r=document.getElementById('friends-root');if(r)renderFriends(r);})
       .subscribe(function(status){if(status==='CHANNEL_ERROR'||status==='TIMED_OUT'){setTimeout(function(){if(me&&channel){sb.removeChannel(channel);channel=null;sb.auth.getSession().then(function(r){if(r.data.session)sb.auth.refreshSession();});}},2000);}});
     }
    });
