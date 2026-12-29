@@ -6618,7 +6618,7 @@ function play(subjectId,subjectName){
  if(s&&s.pausedAt&&Date.now()-s.pausedAt<5000&&s.subjectId===subjectId){s.pausedAt=null;s.runningSince=Date.now();}
  else{if(s)commit();s={subjectId:subjectId,subjectName:subjectName,focusBase:0,runningSince:Date.now(),pausedAt:null};}
  saveSess(s);
- try{localStorage.setItem('ca-timer-running-id',subjectId);localStorage.setItem('ca-timer-running',subjectName);localStorage.setItem('ca-timer-start',String(Date.now()))}catch(e){}
+ try{localStorage.removeItem('ca-timer-running-id');localStorage.setItem('ca-timer-running',subjectName);localStorage.setItem('ca-timer-start',String(Date.now()));if(window.__caPauseTimer)window.__caPauseTimer();localStorage.setItem('ca-timer-running',subjectName);localStorage.setItem('ca-timer-start',String(Date.now()))}catch(e){}
 }
 function pause(){
  var s=sess();if(!s||!s.runningSince)return;
@@ -6694,7 +6694,7 @@ function build(){
  subjects=CANON.map(function(c){return{id:c[0],name:c[1]}});
  var box=document.createElement('div');box.id='ca-big-timer';
  var opts=subjects.map(function(x){return '<option value="'+x.id+'">'+x.name+'</option>'}).join('');
- box.innerHTML='<div style="font-size:11px;font-weight:900;letter-spacing:.15em;color:#E7C873;margin-bottom:8px">TIMER v60</div><select id="ca-t-subject" style="display:none">'+(opts||'<option value="">Select subject</option>')+'</select><div style="position:relative;display:inline-block;z-index:5"><button id="ca-subj-btn" type="button" style="background:rgba(7,13,31,.9);color:#EDF1FA;border:1px solid rgba(212,175,55,.55);border-radius:999px;padding:11px 20px;font-weight:800;cursor:pointer;font-size:15px">Select subject ▾</button><div id="ca-subj-menu" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 8px);min-width:270px;max-width:88vw;background:#0D142B;border:1px solid rgba(212,175,55,.45);border-radius:18px;padding:8px;box-shadow:0 24px 48px rgba(0,0,0,.55);z-index:99999;text-align:left"></div></div>'
+ box.innerHTML='<div style="font-size:11px;font-weight:900;letter-spacing:.15em;color:#E7C873;margin-bottom:8px">TIMER v62</div><select id="ca-t-subject" style="display:none">'+(opts||'<option value="">Select subject</option>')+'</select><div style="position:relative;display:inline-block;z-index:5"><button id="ca-subj-btn" type="button" style="background:rgba(7,13,31,.9);color:#EDF1FA;border:1px solid rgba(212,175,55,.55);border-radius:999px;padding:11px 20px;font-weight:800;cursor:pointer;font-size:15px">Select subject ▾</button><div id="ca-subj-menu" style="display:none;position:absolute;left:50%;transform:translateX(-50%);top:calc(100% + 8px);min-width:270px;max-width:88vw;background:#0D142B;border:1px solid rgba(212,175,55,.45);border-radius:18px;padding:8px;box-shadow:0 24px 48px rgba(0,0,0,.55);z-index:99999;text-align:left"></div></div>'
  +'<div id="ca-ring-wrap"><svg id="ca-ring" width="260" height="260"><circle cx="130" cy="130" r="118" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10"/><circle id="ca-ring-fg" cx="130" cy="130" r="118" fill="none" stroke="#D4AF37" stroke-width="10" stroke-linecap="round" stroke-dasharray="741" stroke-dashoffset="741"/></svg>'
  +'<button id="ca-play" type="button"><div class="t" id="ca-focus">00:00:00</div><div class="i" id="ca-play-icon">▶</div></button></div>'
  +'<button id="ca-pip-btn" type="button" style="margin:10px auto 4px;display:block;padding:10px 22px;border-radius:999px;border:1px solid #D4AF37;background:#111827;color:#E7C873;font-weight:800;cursor:pointer">Floating Timer</button>'
@@ -6743,7 +6743,7 @@ function render(){
   fl.onclick=function(){var b=[].slice.call(document.querySelectorAll('button')).find(function(x){return (x.textContent||'').trim()==='Timer'});if(b)b.click();};
   document.body.appendChild(fl);}
  var onTimer=!!box;
- if(s&&(s.runningSince||s.pausedAt)&&!onTimer){fl.style.display='flex';fl.textContent=(s.runningSince?'▶ ':'❚❚ ')+(s.subjectName||'')+' · '+fmt(f);}
+ if(s&&s.runningSince&&!onTimer){fl.style.display='flex';fl.textContent=(s.runningSince?'▶ ':'❚❚ ')+(s.subjectName||'')+' · '+fmt(f);}
  else fl.style.display='none';
 }
 var t;new MutationObserver(function(){clearTimeout(t);t=setTimeout(function(){build();hideOldTimer();render()},90)}).observe(document.documentElement,{childList:true,subtree:true});
@@ -6753,48 +6753,64 @@ build();hideOldTimer();render();setInterval(render,500);
 
 <script id="ca-history-force-sync">
 (function(){
- function todayKey(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
- function fmt(s){s=Math.max(0,Math.floor(s||0));return String(Math.floor(s/3600)).padStart(2,'0')+':'+String(Math.floor(s%3600/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
+ var autoSwitched=false;
+ function keyOf(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+ function todayKey(){return keyOf(new Date());}
  function tick(){
   try{
-   var top=document.getElementById('ca-st-total');if(!top)return;
-   var totalText=(top.textContent||'').trim();if(!/^\d\d:\d\d:\d\d$/.test(totalText))return;
+   if(localStorage.getItem('ca-timer-running-id')){
+    localStorage.removeItem('ca-timer-running-id');
+    if(window.__caPauseTimer)window.__caPauseTimer();
+    var ss=null;try{ss=JSON.parse(localStorage.getItem('ca-focus-session')||'null')}catch(e){}
+    if(ss&&ss.runningSince){localStorage.setItem('ca-timer-running',ss.subjectName||'');localStorage.setItem('ca-timer-start',String(ss.runningSince));}
+   }
    var dh=[].slice.call(document.querySelectorAll('h2')).find(function(h){return (h.textContent||'').trim()==='Daily History'});
    if(!dh)return;
    var card=dh.parentElement;while(card&&!card.querySelector('input[type="date"]'))card=card.parentElement;
    if(!card)return;
-   var di=card.querySelector('input[type="date"]');
-   if(di&&di.value&&di.value!==todayKey())return;
-   // summary line: replace first time after 'Total Study Time:'
-   card.querySelectorAll('p').forEach(function(el){
-    if((el.textContent||'').indexOf('Total Study Time:')>-1){
-     var sp=el.querySelectorAll('span');
-     if(sp.length&&/^\d\d:\d\d:\d\d$/.test((sp[0].textContent||'').trim())){if(sp[0].textContent!==totalText)sp[0].textContent=totalText;}
-     else{el.innerHTML=el.innerHTML.replace(/(Total Study Time:\s*(?:<[^>]+>)?)\d\d:\d\d:\d\d/,'$1'+totalText);}
-    }
-   });
-   // today date chip
+   var di=card.querySelector('input[type="date"]'),today=todayKey();
+   // hide today's chip always: today goes to history after the day ends
    card.querySelectorAll('button,span,div').forEach(function(el){
-    if(el.children.length===0){
-     var t=(el.textContent||'').trim();
-     if(t.indexOf(todayKey())===0&&/\d\d:\d\d:\d\d/.test(t)){
-      var nt=todayKey()+' · '+totalText;
-      if(el.textContent!==nt)el.textContent=nt;
-     }
-    }
+    if(el.children.length===0&&(el.textContent||'').trim().indexOf(today)===0)el.style.display='none';
    });
-   // subject rows from store (fresh)
-   var tm={};try{tm=JSON.parse(localStorage.getItem('ca-study-timer-v2')||'{}')}catch(e){}
-   var day=(tm.days||{})[todayKey()]||{secs:{},names:{}};
-   var sess=null;try{sess=JSON.parse(localStorage.getItem('ca-focus-session')||'null')}catch(e){}
-   var live=sess?((sess.focusBase||0)+(sess.runningSince?Math.max(0,(Date.now()-sess.runningSince)/1000):0)):0;
-   Object.keys(day.names||{}).forEach(function(id){
-    var name=day.names[id],secs=(day.secs[id]||0)+(sess&&sess.subjectId===id?live:0);
+   // first open: if date is today, switch to yesterday
+   if(!autoSwitched&&di&&(!di.value||di.value===today)){
+    autoSwitched=true;
+    var y=new Date();y.setDate(y.getDate()-1);
+    var setter=Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype,'value').set;
+    setter.call(di,keyOf(y));
+    di.dispatchEvent(new Event('input',{bubbles:true}));
+    di.dispatchEvent(new Event('change',{bubbles:true}));
+    return;
+   }
+   var notice=document.getElementById('ca-today-notice');
+   if(di&&di.value===today){
+    // today selected manually: hide today's data, show notice
+    card.querySelectorAll('p').forEach(function(el){
+     if((el.textContent||'').indexOf('Total Study Time:')>-1)el.style.display='none';
+     if((el.textContent||'').indexOf('No study time recorded')>-1)el.style.display='none';
+    });
     card.querySelectorAll('div').forEach(function(row){
      var sp=row.querySelectorAll(':scope > span');
-     if(sp.length>=2&&(sp[0].textContent||'').trim()===name){var nt2=fmt(secs);if(sp[1].textContent!==nt2)sp[1].textContent=nt2;}
+     if(sp.length>=2&&/^\d\d:\d\d:\d\d$/.test((sp[1].textContent||'').trim()))row.style.display='none';
     });
-   });
+    if(!notice){
+     notice=document.createElement('p');notice.id='ca-today-notice';
+     notice.style.cssText='font-weight:800;opacity:.85;margin:10px 0';
+     notice.textContent='Today is still running. See Focus, Subject Today and Total Today above. This day will appear in history after it ends.';
+     dh.parentElement.insertAdjacentElement('afterend',notice);
+    }
+    notice.style.display='block';
+   }else{
+    if(notice)notice.style.display='none';
+    card.querySelectorAll('p').forEach(function(el){
+     if((el.textContent||'').indexOf('Total Study Time:')>-1)el.style.display='';
+    });
+    card.querySelectorAll('div').forEach(function(row){
+     var sp=row.querySelectorAll(':scope > span');
+     if(sp.length>=2&&/^\d\d:\d\d:\d\d$/.test((sp[1].textContent||'').trim()))row.style.display='';
+    });
+   }
   }catch(e){}
  }
  setInterval(tick,500);tick();
