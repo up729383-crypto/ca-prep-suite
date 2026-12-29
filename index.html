@@ -6391,16 +6391,24 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
  }
 
  var activeDm = null, dmRealtime = null, dmOpenToken = 0;
+ var dmHomeParent=null,dmHomeNextSibling=null;
  function closeDirectChat(){
   dmOpenToken++;activeDm=null;
   if(dmRealtime){try{sb.removeChannel(dmRealtime);}catch(e){}dmRealtime=null;}
-  var box=document.getElementById('dm-chat');if(box){box.classList.remove('is-open');box.removeAttribute('aria-modal');box.removeAttribute('role');box.innerHTML='';}document.body.classList.remove('dm-modal-open');
+  var box=document.getElementById('dm-chat');
+  if(box){
+   box.classList.remove('is-open');box.removeAttribute('aria-modal');box.removeAttribute('role');box.innerHTML='';
+   if(dmHomeParent&&dmHomeParent.isConnected){dmHomeParent.insertBefore(box,dmHomeNextSibling&&dmHomeNextSibling.parentNode===dmHomeParent?dmHomeNextSibling:null);}
+   else if(box.parentNode===document.body){box.remove();}
+  }
+  dmHomeParent=null;dmHomeNextSibling=null;document.body.classList.remove('dm-modal-open');
  }
  document.addEventListener('keydown',function(e){if(e.key==='Escape'){var box=document.getElementById('dm-chat');if(box&&box.classList.contains('is-open'))closeDirectChat();}});
  async function openDirectChat(root, friend){
   var box=root.querySelector('#dm-chat');
   if(!box)return;
   var openToken=++dmOpenToken;
+  if(box.parentNode!==document.body){dmHomeParent=box.parentNode;dmHomeNextSibling=box.nextSibling;document.body.appendChild(box);}
   box.classList.add('is-open');document.body.classList.add('dm-modal-open');
   box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');box.setAttribute('aria-label','Chat with '+(friend.name||friend.email));
   if(dmRealtime){try{sb.removeChannel(dmRealtime);}catch(e){}dmRealtime=null;}
