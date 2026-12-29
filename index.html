@@ -7082,7 +7082,7 @@ body.dm-modal-open{touch-action:pan-y}
   window.__caStudyPipInstalled = true;
 
   window.addEventListener("message", function (event) {
-    if (event.source !== window && event.data && event.data.type === "CA_STUDY_PIP_PAUSE") {
+    if (event.source === window && event.data && event.data.type === "CA_STUDY_PIP_PAUSE") {
       if (typeof window.__caPauseTimer === "function") window.__caPauseTimer();
     }
   });
