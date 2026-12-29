@@ -117,7 +117,55 @@ using (
     (storage.foldername(name))[1] = auth.uid()::text
     or public.vault_connect_are_friends(
       auth.uid(),
-      nullif((storage.foldername(name))[1], '')::uuid
+      case when (storage.foldername(name))[1] ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}
+    )
+  )
+);
+
+create policy "vault_connect_upload_own_folder"
+on storage.objects
+for insert
+to authenticated
+with check (
+  bucket_id = 'shared-pdfs'
+  and (storage.foldername(name))[1] = auth.uid()::text
+);
+
+create policy "vault_connect_update_own_folder"
+on storage.objects
+for update
+to authenticated
+using (
+  bucket_id = 'shared-pdfs'
+  and (storage.foldername(name))[1] = auth.uid()::text
+)
+with check (
+  bucket_id = 'shared-pdfs'
+  and (storage.foldername(name))[1] = auth.uid()::text
+);
+
+create policy "vault_connect_delete_own_folder"
+on storage.objects
+for delete
+to authenticated
+using (
+  bucket_id = 'shared-pdfs'
+  and (storage.foldername(name))[1] = auth.uid()::text
+);
+
+-- 6) Verification after migration: these counts should match the preflight.
+select kind, count(*) as resource_rows,
+       count(*) filter (where kind = 'pdf' and coalesce(storage_path,'') = '') as pdf_rows_missing_storage_path
+from public.shared_resources
+group by kind
+order by kind;
+
+select count(*) as shared_pdfs_objects
+from storage.objects
+where bucket_id = 'shared-pdfs';
+
+-- Expected: same row/object counts as preflight. No historical data is deleted.
+ then ((storage.foldername(name))[1])::uuid else null end
     )
   )
 );
