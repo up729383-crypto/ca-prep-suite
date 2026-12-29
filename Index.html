@@ -6589,6 +6589,13 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
 #ca-timer-stats b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
 #ca-timer-stats span{font-size:11px;letter-spacing:.12em;text-transform:uppercase;opacity:.7;font-weight:800}
 #ca-float-timer{position:fixed;right:14px;bottom:86px;z-index:100000;display:none;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;border:1px solid rgba(212,175,55,.55);background:rgba(13,20,43,.88);color:#fff;font-weight:900;backdrop-filter:blur(14px);box-shadow:0 16px 40px -14px rgba(0,0,0,.85);cursor:pointer}
+#ca-float-setting{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:14px auto 0;padding:12px 14px;max-width:420px;border:1px solid rgba(212,175,55,.28);border-radius:16px;background:rgba(255,255,255,.045);text-align:left}
+#ca-float-setting label{font-size:13px;font-weight:800}
+#ca-float-toggle{appearance:none;width:46px;height:26px;flex:0 0 46px;border:0;border-radius:999px;background:#667085;position:relative;cursor:pointer;transition:background .18s}
+#ca-float-toggle:checked{background:#B58B2A}
+#ca-float-toggle:before{content:"";position:absolute;width:20px;height:20px;left:3px;top:3px;border-radius:50%;background:#fff;transition:transform .18s}
+#ca-float-toggle:checked:before{transform:translateX(20px)}
+#ca-float-toggle:focus-visible{outline:3px solid #E7C873;outline-offset:3px}
 </style>
 <script id="timer2-script">
 (function(){
@@ -6623,6 +6630,8 @@ function pause(){
  s.focusBase=focusSecs(s);s.runningSince=null;s.pausedAt=Date.now();saveSess(s);
  try{localStorage.removeItem('ca-timer-running-id');localStorage.removeItem('ca-timer-running');localStorage.removeItem('ca-timer-start')}catch(e){}
 }
+function getFloatEnabled(){try{return localStorage.getItem('ca-float-timer-enabled')!=='0'}catch(e){return true}}
+function setFloatEnabled(v){try{localStorage.setItem('ca-float-timer-enabled',v?'1':'0')}catch(e){announce('Could not save floating timer preference in browser storage.')}}
 function totals(id){
  var st=store(),day=st.days[today()]||{secs:{}},secs=day.secs||{};
  var sub=Number(secs[id])||0,total=Object.keys(secs).reduce(function(a,k){return a+(Number(secs[k])||0)},0);
@@ -6641,7 +6650,8 @@ function build(){
  +'<div id="ca-ring-wrap"><svg id="ca-ring" width="260" height="260" viewBox="0 0 260 260" role="img" aria-label="Focus time progress"><circle cx="130" cy="130" r="118" fill="none" stroke="rgba(255,255,255,.1)" stroke-width="10"/><circle id="ca-ring-fg" cx="130" cy="130" r="118" fill="none" stroke="#D4AF37" stroke-width="10" stroke-linecap="round" stroke-dasharray="741" stroke-dashoffset="741"/></svg>'
  +'<button id="ca-play" type="button" aria-label="Start focus timer"><div class="t" id="ca-focus">00:00:00</div><div class="i" id="ca-play-icon" aria-hidden="true">▶</div><span id="ca-play-label" style="display:block;font-size:12px;font-weight:800">Start</span></button></div>'
  +'<div id="ca-pause-note" role="status" aria-live="polite" style="min-height:20px;font-weight:800;color:#E7C873"></div>'
- +'<div id="ca-timer-stats"><div><span>Focus</span><b id="ca-st-focus">00:00:00</b></div><div><span>Subject Today</span><b id="ca-st-subj">00:00:00</b></div><div><span>Total Today</span><b id="ca-st-total">00:00:00</b></div></div>';
+ +'<div id="ca-float-setting"><label for="ca-float-toggle">Show floating timer outside this page</label><input id="ca-float-toggle" type="checkbox" role="switch" aria-label="Show floating timer outside Timer page"></div>'
+  +'<div id="ca-timer-stats"><div><span>Focus</span><b id="ca-st-focus">00:00:00</b></div><div><span>Subject Today</span><b id="ca-st-subj">00:00:00</b></div><div><span>Total Today</span><b id="ca-st-total">00:00:00</b></div></div>';
  var anchor=th.closest('section')||th.parentElement||th;anchor.insertAdjacentElement('afterend',box);
  var s=sess(),sel=box.querySelector('#ca-t-subject');
  if(s){sel.value=String(s.subjectId);if(sel.value!==String(s.subjectId)){var op=document.createElement('option');op.value=String(s.subjectId);op.textContent=String(s.subjectName||'Previous subject');sel.appendChild(op);sel.value=String(s.subjectId)}}
