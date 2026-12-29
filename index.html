@@ -6552,13 +6552,13 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
     if(file.size>20*1024*1024){status.textContent='Maximum file size is 20 MB.';picker.value='';return;}
     var isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name),kind='pdf',messageId=null,storagePath=null;
     if(!isPdf){status.textContent='Only PDF files can be shared here.';picker.value='';return;}
-    picker.disabled=true;status.textContent='Uploading '+(kind==='image'?'image':kind==='pdf'?'PDF':'file')+'…';
+    picker.disabled=true;status.textContent='Uploading PDF…';
     try{
      var sent=await sb.from('messages').insert({channel_id:channelId,sender_id:me.id,content:'Shared '+kind+': '+file.name}).select('id').single();
      if(sent.error)throw sent.error;messageId=sent.data.id;
      var safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,'_');
      storagePath=channelId+'/'+me.id+'/'+Date.now()+'-'+safeName;
-     var uploaded=await sb.storage.from('message-resources').upload(storagePath,file,{contentType:file.type||'application/octet-stream',upsert:false});
+     var uploaded=await sb.storage.from('message-resources').upload(storagePath,file,{contentType:'application/pdf',upsert:false});
      if(uploaded.error)throw uploaded.error;
      var added=await sb.from('message_resources').insert({message_id:messageId,resource_type:kind,title:file.name,storage_path:storagePath});
      if(added.error)throw added.error;
