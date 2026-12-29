@@ -126,14 +126,26 @@ async function loadPdfLibrary(){
  }catch(e){$('pdfLibraryStatus').textContent='❌ '+e.message+' — setup SQL run karein.';}
 }
 async function signedPdfUrl(f){const r=await fetch(SB_URL+'/storage/v1/object/sign/'+PDF_BUCKET+'/'+encodeURIComponent(f.name),{method:'POST',headers:pdfAuth(),body:JSON.stringify({expiresIn:3600})});if(!r.ok)throw new Error((await r.text()).slice(0,180));const d=await r.json();return d.signedURL.startsWith('http')?d.signedURL:SB_URL+'/storage/v1'+d.signedURL;}
-window.openLibraryPdf=async i=>{try{window.open(await signedPdfUrl(window.PDF_LIBRARY_FILES[i]),'_blank','noopener');}catch(e){$('pdfLibraryStatus').textContent='❌ '+e.message;}};
-window.downloadLibraryPdf=async i=>{try{const f=window.PDF_LIBRARY_FILES[i],u=await signedPdfUrl(f),a=document.createElement('a');a.href=u;a.download=f.file;a.click();}catch(e){$('pdfLibraryStatus').textContent='❌ '+e.message;}};
+window.openLibraryPdf=async i=>{
+ const tab=window.open('about:blank','_blank');
+ try{
+  const file=window.PDF_LIBRARY_FILES[i];if(!file)throw new Error('PDF not found. Refresh the library and try again.');
+  const url=await signedPdfUrl(file);
+  if(tab){tab.opener=null;tab.location.href=url;}else $('pdfLibraryStatus').textContent='Popup blocked. Allow popups for this site, then try Preview again.';
+ }catch(e){if(tab)tab.close();$('pdfLibraryStatus').textContent='❌ '+e.message;}
+};
+window.downloadLibraryPdf=async i=>{
+ try{
+  const file=window.PDF_LIBRARY_FILES[i];if(!file)throw new Error('PDF not found. Refresh the library and try again.');
+  const url=await signedPdfUrl(file),a=document.createElement('a');a.href=url;a.download=file.file;a.rel='noopener';document.body.appendChild(a);a.click();a.remove();
+ }catch(e){$('pdfLibraryStatus').textContent='❌ '+e.message;}
+};
 window.deleteLibraryPdf=async i=>{const f=window.PDF_LIBRARY_FILES[i];if(!confirm('Permanently delete '+f.file+'?'))return;try{const r=await fetch(SB_URL+'/storage/v1/object/'+PDF_BUCKET+'/'+encodeURIComponent(f.name),{method:'DELETE',headers:pdfAuth()});if(!r.ok)throw new Error((await r.text()).slice(0,180));await loadPdfLibrary();}catch(e){$('pdfLibraryStatus').textContent='❌ '+e.message;}};
 $('uploadLibraryPdf').onclick=async()=>{
  if(!ACCESS_TOKEN){$('pdfLibraryStatus').textContent='Admin login required';return;}
  const files=[...$('libraryPdf').files];if(!files.length){$('pdfLibraryStatus').textContent='PDF select karein';return;}
  $('uploadLibraryPdf').disabled=true;
- try{for(const f of files){if(f.type!=='application/pdf')throw new Error(f.name+' PDF nahi hai.');
+ try{for(const f of files){if(f.type!=='application/pdf'&&!/\.pdf$/i.test(f.name))throw new Error(f.name+' PDF nahi hai.');
  const name=encodeURIComponent($('subject').value)+'--'+encodeURIComponent($('source').value)+'--'+encodeURIComponent($('attempt').value.trim()||'NA')+'--'+Date.now()+'--'+(f.name.normalize('NFKD').replace(/[^a-zA-Z0-9._-]+/g,'_').slice(-120)||'document.pdf');
  const r=await fetch(SB_URL+'/storage/v1/object/'+PDF_BUCKET+'/'+encodeURIComponent(name),{method:'POST',headers:{'apikey':SB_KEY,'Authorization':'Bearer '+ACCESS_TOKEN,'Content-Type':'application/pdf','x-upsert':'false'},body:f});
  if(!r.ok)throw new Error(f.name+': '+(await r.text()).slice(0,180));}
