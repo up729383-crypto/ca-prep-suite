@@ -6608,7 +6608,7 @@ build();hideOldTimer();render();setInterval(render,500);
 })();
 </script>
 
-<!-- VAULT CONNECT v4 -->
+<!-- VAULT CONNECT v5 -->
 <script>
 (function(){
  function esc(x){return String(x||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -6619,7 +6619,7 @@ build();hideOldTimer();render();setInterval(render,500);
   var page=document.createElement('div');page.id='vault-connect-page';
   page.style.cssText='position:fixed;inset:0;z-index:9998;overflow:auto;background:#e8f5e9;padding:20px';
   page.innerHTML='<div style="max-width:900px;margin:0 auto"><button id="vc-back" class="fr-btn">← Back</button>'
-  +'<div style="background:#ffffff;border:1px solid #dbe2f0;border-radius:26px;padding:22px;margin-top:16px"><h3 style="color:#0f2040;margin:0">🔐 Vault Connect <span style="font-size:11px;color:#64748b">v4</span></h3>'
+  +'<div style="background:#ffffff;border:1px solid #dbe2f0;border-radius:26px;padding:22px;margin-top:16px"><h3 style="color:#0f2040;margin:0">🔐 Vault Connect <span style="font-size:11px;color:#64748b">v5</span></h3>'
   +'<p style="font-size:12px;font-weight:600;color:#64748b;margin-top:6px">Links and PDFs you upload here are visible only to you and your connected friends.</p>'
   +'<form id="vc-link-form" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:14px"><input class="fr-input" id="vc-title" placeholder="Title" style="flex:1;min-width:150px"><input class="fr-input" id="vc-url" placeholder="Link https://..." style="flex:2;min-width:190px"><button class="fr-btn gold" type="submit">Upload Link</button></form>'
   +'<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><input class="fr-input" id="vc-pdf-title" placeholder="PDF title (optional)" style="flex:1;min-width:150px"><label class="fr-btn" style="display:inline-flex;align-items:center;cursor:pointer">Upload PDF<input id="vc-pdf" type="file" accept="application/pdf" style="display:none"></label><button class="fr-btn" id="vc-refresh" type="button">↻ Refresh List</button></div>'
@@ -6642,9 +6642,7 @@ build();hideOldTimer();render();setInterval(render,500);
    var html='<p style="font-size:12px;font-weight:700;color:#64748b;margin-top:10px">'+res.data.length+' item(s)</p>';
    res.data.forEach(function(r){
     var mine=r.uploader_id===user.id;
-    html+='<div style="display:flex;align-items:center;gap:12px;background:#f8fafc;border:1px solid #dbe2f0;border-radius:16px;padding:13px 16px;margin-top:10px">'
-      +'<span style="flex:1;min-width:0"><a href="'+esc(r.url)+'" target="_blank" rel="noopener" style="font-weight:800;color:#0f2040;text-decoration:none;font-size:15px">'+(r.kind==='pdf'?'📄 ':'🔗 ')+esc(r.title)+'</a><br><span style="font-size:12px;font-weight:600;color:#64748b">'+esc(r.uploader_name||'')+(mine?' (you)':'')+'</span></span>'
-      +(mine?'<button class="fr-btn" data-del="'+esc(r.id)+'">Delete</button>':'')+'</div>';
+    html+='<p style="margin:12px 0;padding:12px;background:#f1f5f9;border-radius:12px"><a href="'+esc(r.url)+'" target="_blank" rel="noopener" style="font-weight:800;color:#0f2040;font-size:16px">'+(r.kind==='pdf'?'PDF: ':'Link: ')+esc(r.title)+'</a><br><span style="font-size:12px;color:#64748b">'+esc(r.uploader_name||'')+(mine?' (you)':'')+'</span>'+(mine?' <button data-del="'+esc(r.id)+'" style="margin-left:10px;padding:6px 14px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;font-weight:800;cursor:pointer">Delete</button>':'')+'</p>';
    });
    box.innerHTML=html;
    box.querySelectorAll('[data-del]').forEach(function(btn){btn.onclick=async function(){
