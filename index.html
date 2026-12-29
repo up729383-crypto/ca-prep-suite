@@ -6443,12 +6443,12 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
   var s=document.createElement('script');
   s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
   s.onload=function(){
-   sb=window.supabase.createClient(cfg.url,cfg.anonKey);
+   sb=window.supabase.createClient(cfg.url,cfg.anonKey);window.__caSb=sb;
    var _set=localStorage.setItem.bind(localStorage),_rem=localStorage.removeItem.bind(localStorage);
    localStorage.setItem=function(k,v){_set(k,v);if(k==='ca-timer-running'||k==='ca-timer-start')setTimeout(heartbeat,0);};
    localStorage.removeItem=function(k){_rem(k);if(k==='ca-timer-running')setTimeout(heartbeat,0);};
    sb.auth.onAuthStateChange(function(_e,session){
-    me=session?session.user:null;
+    me=session?session.user:null;window.__caMe=me;
     var ov=document.getElementById('ca-auth-overlay');
     if(me){if(ov)ov.remove();heartbeat();}
     else showAuth();
@@ -6616,8 +6616,8 @@ build();hideOldTimer();render();setInterval(render,500);
    if(vcSb)return cb(vcSb);
    var tries=0;
    (function wait(){
-     if(window.supabase&&window.CA_SUPABASE_CONFIG){
-       vcSb=window.supabase.createClient(window.CA_SUPABASE_CONFIG.url,window.CA_SUPABASE_CONFIG.anonKey);
+     if(window.__caSb){
+       vcSb=window.__caSb;
        cb(vcSb);
      } else if(++tries<50) setTimeout(wait,200);
      else alert('Supabase load nahi hua, page refresh karo');
@@ -6641,7 +6641,7 @@ build();hideOldTimer();render();setInterval(render,500);
    page.querySelector('#vc-back').onclick=closePage;
    client(function(sb){ bind(sb,page); load(sb,page); });
  }
- async function me(sb){var r=await sb.auth.getSession();return (r.data&&r.data.session)?r.data.session.user:null;}
+ async function me(sb){if(window.__caMe)return window.__caMe;var r=await sb.auth.getSession();return (r.data&&r.data.session)?r.data.session.user:null;}
  async function load(sb,page){
    var box=page.querySelector('#vc-list'); if(!box)return;
    box.innerHTML='<p style="font-size:13px;font-weight:600;color:var(--muted);margin-top:8px">Loading Vault Connect...</p>';
