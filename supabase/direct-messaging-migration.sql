@@ -198,8 +198,8 @@ begin
   end if;
 
   if new.resource_type = 'link' then
-    if new.url !~* '^https?://' or new.storage_path is not null then
-      raise exception 'Links must use an HTTP or HTTPS URL only';
+    if new.url !~* '^https?://' or new.url ~* '^https?://[^/]*@' or new.storage_path is not null then
+      raise exception 'Links must use an HTTP or HTTPS URL without embedded credentials';
     end if;
   elsif new.resource_type = 'pdf' then
     if new.url is not null
