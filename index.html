@@ -6808,7 +6808,7 @@ body.dm-modal-open{overflow:hidden!important;overscroll-behavior:none}
 <style id="dm-india-device-fit">
 /* Responsive direct chat: compact phones, tall phones, foldables and landscape. */
 #dm-chat.is-open{
-  position:fixed!important;inset:0 auto auto 0!important;
+  position:fixed!important;top:var(--dm-visual-top,0px)!important;left:0!important;right:auto!important;bottom:auto!important;
   width:100vw!important;height:var(--dm-visual-height,100dvh)!important;
   min-height:0!important;max-height:none!important;
   padding:0!important;margin:0!important;
