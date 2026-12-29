@@ -6336,23 +6336,25 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
 .fr-input{flex:1;min-width:220px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.9);padding:0 18px;font:inherit;font-size:14px;font-weight:600;color:var(--navy);outline:none}
 </style>
 <style id="dm-mobile-fix">
-.dm-chat-card{display:block!important;width:100%;max-width:100%;box-sizing:border-box;overflow:visible!important}
-.dm-chat-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.dm-composer{display:grid!important;gap:10px!important;margin:12px 0 14px!important;padding:12px!important;border:1px solid var(--border-color,rgba(255,255,255,.18));border-radius:16px;background:var(--surface-card,rgba(10,10,20,.35));position:relative;z-index:2}
-.dm-composer textarea{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;min-width:0!important;min-height:88px!important;box-sizing:border-box!important;border-radius:12px!important;padding:12px!important;resize:vertical}
+.dm-chat-card{display:flex!important;flex-direction:column!important;width:100%;max-width:100%;max-height:72dvh;min-height:360px;box-sizing:border-box;overflow:hidden!important;padding:14px!important}
+.dm-chat-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;flex:0 0 auto;padding-bottom:8px;border-bottom:1px solid var(--border-color,rgba(255,255,255,.15))}
+#dm-messages{display:block!important;flex:1 1 auto;min-height:90px;max-height:none;overflow-y:auto;overscroll-behavior:contain;margin-top:8px;padding:4px}
+.dm-composer{display:grid!important;flex:0 0 auto;gap:8px!important;margin:8px -2px -2px!important;padding:10px!important;border:1px solid var(--border-color,rgba(255,255,255,.18));border-radius:16px;background:var(--surface-card,#171827);position:sticky;bottom:0;z-index:3;box-shadow:0 -8px 22px rgba(0,0,0,.12)}
+.dm-quick{display:flex;gap:6px;overflow-x:auto;white-space:nowrap;padding-bottom:2px;scrollbar-width:none}
+.dm-quick::-webkit-scrollbar{display:none}
+.dm-quick-chip{flex:0 0 auto;border:1px solid var(--border-color,rgba(255,255,255,.18));border-radius:999px;padding:7px 10px;font-size:11px;font-weight:700;color:var(--text-primary,#f8fafc);background:rgba(120,120,150,.12)}
+.dm-composer textarea{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;min-width:0!important;min-height:58px!important;box-sizing:border-box!important;border-radius:12px!important;padding:12px!important;resize:vertical}
 .dm-actions,.dm-link-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.dm-link-row .fr-input{flex:1 1 150px;min-width:0;width:100%;box-sizing:border-box}
+.dm-link-row .fr-input{flex:1 1 120px;min-width:0;width:100%;box-sizing:border-box}
 .dm-file-label{display:inline-flex;align-items:center;justify-content:center;position:relative}
 .dm-file-label input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
-#dm-status{min-height:18px;margin:0;font-size:12px;color:var(--muted);font-weight:700}
-#dm-messages{display:block!important;max-height:34vh;min-height:48px;overflow-y:auto;overscroll-behavior:contain;margin-top:8px;padding:4px}
+#dm-status{min-height:16px;margin:0;font-size:12px;color:var(--muted);font-weight:700}
 @media(max-width:600px){
- .dm-chat-card{padding:12px!important;border-radius:16px!important}
- .dm-composer{padding:10px!important}
+ .dm-chat-card{max-height:74dvh;min-height:380px;padding:10px!important;border-radius:16px!important}
+ .dm-composer{padding:9px!important}
  .dm-actions .fr-btn,.dm-link-row .fr-btn{flex:1 1 auto;min-height:44px}
  .dm-chat-head h3{font-size:17px;max-width:70%;overflow-wrap:anywhere}
 }
-</style>
 <script>
 (function(){
  var cfg=window.CA_SUPABASE_CONFIG,sb=null,me=null,channel=null,lastSyncState=null,tickCount=0;
@@ -6445,8 +6447,9 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    if(!res.data||!res.data.length)list.innerHTML='<p style="color:var(--muted);font-weight:600">No messages yet. Send a message or resource below.</p>';
    list.scrollTop=list.scrollHeight;
   }
-  box.innerHTML='<div class="fr-card dm-chat-card" style="margin-top:14px"><div class="dm-chat-head"><h3 style="color:var(--navy);font-weight:900">Chat with '+esc(friend.name||friend.email)+'</h3><button type="button" class="fr-btn" id="dm-refresh">Refresh</button></div><form id="dm-send" class="dm-composer"><textarea id="dm-text" class="fr-input" rows="3" maxlength="5000" placeholder="Type your message here…" aria-label="Message" ></textarea><div class="dm-actions"><button class="fr-btn gold" type="submit">Send message</button><label class="fr-btn dm-file-label">📎 Share PDF<input id="dm-pdf" type="file" accept="application/pdf,.pdf"></label></div><div class="dm-link-row"><input id="dm-link-title" class="fr-input" placeholder="Link title" aria-label="Link title"><input id="dm-link-url" class="fr-input" type="url" placeholder="https://…" aria-label="Link URL"><button type="button" class="fr-btn" id="dm-link-send">Share link</button></div><p id="dm-status" role="status"></p></form><div id="dm-messages" aria-live="polite"></div></div>';
+  box.innerHTML='<div class="fr-card dm-chat-card" style="margin-top:14px"><div class="dm-chat-head"><h3 style="color:var(--navy);font-weight:900">Chat with '+esc(friend.name||friend.email)+'</h3><button type="button" class="fr-btn" id="dm-refresh">Refresh</button></div><div id="dm-messages" aria-live="polite"></div><form id="dm-send" class="dm-composer"><div class="dm-quick"><button type="button" class="dm-quick-chip" data-prompt="Can you explain this topic simply?">💡 Explain simply</button><button type="button" class="dm-quick-chip" data-prompt="Let’s do a quick quiz!">🧠 Quick quiz</button><button type="button" class="dm-quick-chip" data-prompt="Can you share your notes?">📄 Share notes</button></div><textarea id="dm-text" class="fr-input" rows="2" maxlength="5000" placeholder="Message your study partner…" aria-label="Message"></textarea><div class="dm-actions"><label class="fr-btn dm-file-label">📎 Share PDF<input id="dm-pdf" type="file" accept="application/pdf,.pdf"></label><button class="fr-btn gold" type="submit">Send message ➤</button></div><div class="dm-link-row"><input id="dm-link-title" class="fr-input" placeholder="Link title" aria-label="Link title"><input id="dm-link-url" class="fr-input" type="url" placeholder="https://…" aria-label="Link URL"><button type="button" class="fr-btn" id="dm-link-send">Share link</button></div><p id="dm-status" role="status"></p></form></div>';
   box.querySelector('#dm-refresh').onclick=refresh;
+  box.querySelectorAll('.dm-quick-chip').forEach(function(chip){chip.onclick=function(){var input=box.querySelector('#dm-text');input.value=chip.getAttribute('data-prompt')||'';input.focus();};});
   box.querySelector('#dm-send').onsubmit=async function(e){
    e.preventDefault();var text=box.querySelector('#dm-text').value.trim(),status=box.querySelector('#dm-status');
    if(!text)return;status.textContent='Sending…';
