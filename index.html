@@ -6237,6 +6237,18 @@ Answer: ${B}`:H:B;if(!K)continue;let Y=lo(f),S=S4(u.chapter);if(S===null){let C=
 .dl-remove:hover{border-color:#fca5a5;background:#fef2f2;color:#b91c1c}
 .dl-empty{font-size:14px;font-weight:600;color:var(--muted);padding:18px 4px}
 </style>
+<style id="dm-compact-composer">
+.dm-compose-field{position:relative;border:1px solid rgba(190,200,255,.22);border-radius:15px;background:rgba(255,255,255,.075);padding:8px 9px 7px}
+.dm-compose-field textarea{border:0!important;background:transparent!important;box-shadow:none!important;min-height:54px!important;padding:7px 5px!important;resize:vertical}
+.dm-compose-tools{display:flex;align-items:center;justify-content:flex-end;gap:7px;padding-top:5px;border-top:1px solid rgba(190,200,255,.13)}
+.dm-icon-btn{width:34px;height:32px;display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(190,200,255,.23);border-radius:10px;background:rgba(255,255,255,.08);color:#fff;font-size:16px;cursor:pointer}
+.dm-file-label{margin:0!important}
+.dm-file-label input{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.dm-send-small{min-height:32px!important;padding:6px 13px!important;border:0!important;border-radius:10px!important;background:linear-gradient(135deg,#7665ff,#4f8de8)!important;color:#fff!important;font-size:12px!important;font-weight:800!important}
+.dm-link-row[hidden]{display:none!important}
+.dm-link-row{padding-top:4px}
+.dm-link-row .fr-btn{min-height:36px;padding:6px 12px;font-size:12px}
+</style>
 <script>
 (function(){
  var openWeeks=new Set();
@@ -6471,9 +6483,9 @@ window.CA_SUPABASE_CONFIG = {url:"https://xrkzpwxioutcsablevrw.supabase.co", ano
    if(!res.data||!res.data.length)list.innerHTML='<p style="color:var(--muted);font-weight:600">No messages yet. Send a message or resource below.</p>';
    list.scrollTop=list.scrollHeight;
   }
-  box.innerHTML='<div class="fr-card dm-chat-card" style="margin-top:14px"><div class="dm-study-brand"><div class="dm-avatar">📚</div><div class="dm-person"><strong>'+esc(friend.name||friend.email)+'</strong><span>1-to-1 Study Chat · Private</span></div><button type="button" class="dm-refresh" id="dm-refresh">↻</button></div><div class="dm-study-hint">Study together, share notes and keep your preparation moving.</div><div id="dm-messages" aria-live="polite"></div><form id="dm-send" class="dm-composer"><div class="dm-quick"><button type="button" class="dm-quick-chip" data-prompt="Can you explain this topic simply?">💡 Explain simply</button><button type="button" class="dm-quick-chip" data-prompt="Let’s do a quick quiz!">🧠 Quick quiz</button><button type="button" class="dm-quick-chip" data-prompt="Can you share your notes?">📄 Share notes</button></div><textarea id="dm-text" class="fr-input" rows="2" maxlength="5000" placeholder="Message your study partner…" aria-label="Message"></textarea><div class="dm-actions"><label class="fr-btn dm-file-label">📎 Share PDF<input id="dm-pdf" type="file" accept="application/pdf,.pdf"></label><button class="fr-btn gold" type="submit">Send message ➤</button></div><div class="dm-link-row"><input id="dm-link-title" class="fr-input" placeholder="Link title" aria-label="Link title"><input id="dm-link-url" class="fr-input" type="url" placeholder="https://…" aria-label="Link URL"><button type="button" class="fr-btn" id="dm-link-send">Share link</button></div><p id="dm-status" role="status"></p></form></div>';
+  box.innerHTML='<div class="fr-card dm-chat-card" style="margin-top:14px"><div class="dm-study-brand"><div class="dm-avatar">📚</div><div class="dm-person"><strong>'+esc(friend.name||friend.email)+'</strong><span>1-to-1 Study Chat · Private</span></div><button type="button" class="dm-refresh" id="dm-refresh">↻</button></div><div class="dm-study-hint">Study together, share notes and keep your preparation moving.</div><div id="dm-messages" aria-live="polite"></div><form id="dm-send" class="dm-composer"><div class="dm-compose-field"><textarea id="dm-text" class="fr-input" rows="2" maxlength="5000" placeholder="Message your study partner…" aria-label="Message"></textarea><div class="dm-compose-tools"><label class="dm-icon-btn dm-file-label" title="Attach PDF" aria-label="Attach PDF">📎<input id="dm-pdf" type="file" accept="application/pdf,.pdf"></label><button type="button" class="dm-icon-btn" id="dm-link-toggle" title="Share link" aria-label="Share link">🔗</button><button class="dm-send-small" type="submit">Send ➤</button></div></div><div class="dm-link-row" id="dm-link-row" hidden><input id="dm-link-title" class="fr-input" placeholder="Link title" aria-label="Link title"><input id="dm-link-url" class="fr-input" type="url" placeholder="https://…" aria-label="Link URL"><button type="button" class="fr-btn" id="dm-link-send">Share link</button></div><p id="dm-status" role="status"></p></form></div>';
   box.querySelector('#dm-refresh').onclick=refresh;
-  box.querySelectorAll('.dm-quick-chip').forEach(function(chip){chip.onclick=function(){var input=box.querySelector('#dm-text');input.value=chip.getAttribute('data-prompt')||'';input.focus();};});
+  box.querySelector('#dm-link-toggle').onclick=function(){var row=box.querySelector('#dm-link-row');row.hidden=!row.hidden;if(!row.hidden)box.querySelector('#dm-link-url').focus();};
   box.querySelector('#dm-send').onsubmit=async function(e){
    e.preventDefault();var text=box.querySelector('#dm-text').value.trim(),status=box.querySelector('#dm-status');
    if(!text)return;status.textContent='Sending…';
